@@ -5,7 +5,8 @@ import type { Ctx, TaskRunner } from './types';
 
 const API = 'https://api.github.com';
 const PER_PAGE = 50;
-const README_LIMIT = 200 * 1024;
+const README_LIMIT = 64 * 1024; // keeps an inlined backfill statement under D1's 100 KB query limit
+const DEFAULT_PAGES = 2;
 const STARS_BATCH = 100;
 
 export interface GhRepo {
@@ -102,13 +103,14 @@ async function ingestRepos(ctx: Ctx, repos: GhRepo[]): Promise<void> {
 const gh_search: TaskRunner = async (task, ctx) => {
   const q = String(task.payload.q);
   const page = Number(task.payload.page ?? 1);
+  const maxPages = Number(task.payload.max_pages ?? DEFAULT_PAGES);
   const data = await ghJson<{ total_count: number; items: GhRepo[] }>(
     ctx,
     `/search/repositories?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=${PER_PAGE}&page=${page}`,
   );
   await ingestRepos(ctx, data.items);
-  if (page === 1 && data.total_count > PER_PAGE) {
-    enqueue(ctx.sink, 'gh_search', { q, page: 2 }, task.priority, undefined, `${q}#2`);
+  if (page < maxPages && data.total_count > page * PER_PAGE) {
+    enqueue(ctx.sink, 'gh_search', { q, page: page + 1, max_pages: maxPages }, task.priority, undefined, `${q}#${page + 1}`);
   }
 };
 

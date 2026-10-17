@@ -27,3 +27,28 @@ export function d1Sink(db: D1Database, budget: Budget): Sink {
     },
   };
 }
+
+function literal(v: unknown): string {
+  if (v === null || v === undefined) return 'NULL';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NULL';
+  if (typeof v === 'boolean') return v ? '1' : '0';
+  const s = typeof v === 'string' ? v : JSON.stringify(v);
+  return `'${s.replace(/'/g, "''")}'`;
+}
+
+// Renders each exec as one complete statement with params inlined, for `wrangler d1 execute --file`.
+// Every `?` in the template is a placeholder, so a template must not contain one inside a string literal.
+export function sqlFileSink(write: (line: string) => void): Sink {
+  return {
+    exec(sql, params = []) {
+      const parts = sql.split('?');
+      if (parts.length - 1 !== params.length) {
+        throw new Error(`placeholder count ${parts.length - 1} does not match ${params.length} params: ${sql.slice(0, 80)}`);
+      }
+      let out = parts[0];
+      for (let i = 0; i < params.length; i++) out += literal(params[i]) + parts[i + 1];
+      write(`${out};`);
+    },
+    async flush() {},
+  };
+}

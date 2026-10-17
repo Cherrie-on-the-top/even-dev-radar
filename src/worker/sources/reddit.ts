@@ -115,9 +115,10 @@ async function storePosts(ctx: Ctx, posts: RedditPost[]): Promise<void> {
 // Walk /new from the top until we meet a post we already have, at most MAX_PAGES pages.
 const reddit_new: TaskRunner = async (task, ctx) => {
   const sub = String(task.payload.sub);
+  const maxPages = Number(task.payload.max_pages ?? MAX_PAGES);
   let after: string | null = null;
   let newest: string | null = null;
-  for (let page = 0; page < MAX_PAGES; page++) {
+  for (let page = 0; page < maxPages; page++) {
     const listing: Listing = await redditGet<Listing>(ctx, `/r/${sub}/new?limit=100${after ? `&after=${after}` : ''}`);
     const posts = listing.data.children.filter((c) => c.kind === 't3').map((c) => c.data);
     if (posts.length === 0) break;

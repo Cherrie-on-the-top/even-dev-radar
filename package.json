@@ -7,11 +7,12 @@
     "check": "bash scripts/ship.sh check",
     "ship": "bash scripts/ship.sh ship",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.4.4",
     "@cloudflare/workers-types": "^5.20261016.1",
+    "@types/bun": "^1.4.3",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5",
     "wrangler": "4.151.1"

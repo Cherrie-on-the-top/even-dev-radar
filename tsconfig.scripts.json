@@ -1,0 +1,6 @@
+{
+  // Laptop-side scripts run under Bun, so they get Bun's globals instead of the Workers runtime types.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["@cloudflare/workers-types", "bun"] },
+  "include": ["scripts/**/*.ts", "src/**/*.ts"]
+}
