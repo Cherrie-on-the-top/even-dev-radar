@@ -68,6 +68,15 @@ bun run scripts/backfill.ts --out backfill/ [--only github|npm|reddit|hn]
 for f in backfill/github-*.sql; do ./node_modules/.bin/wrangler d1 execute even-dev-radar --remote --file "$f"; done
 ```
 
+## Routine（分类与简报，第二阶段）
+
+分析不在 Worker 里做，在 Anthropic Routine（云端沙箱，Claude 订阅额度）里做：每天 11:30 UTC（纽约 07:30）clone 本仓库 `main`，按 `routine/DAILY.md` 执行——分类新项目、抽需求信号、算升温与空白、写中英双语简报进 D1 `briefs` 和 Notion「Even 雷达日报」页。规则文件和改分类的方法见 `routine/README.md`。
+
+- Routine：`trig_01V1fXdex7mXZtEHPmYCYsjB`，模型 claude-opus-5-5，连接器 cloudflare（D1）+ notion。
+- 手动触发：在 Claude Code 里用 RemoteTrigger `run`（trigger_id 同上）。换模式先 `update` 事件正文里的 `MODE=`（`daily` / `backlog` / `sample-check`），跑完改回 `daily`。
+- 结果：`https://glasses.haoli-agi.com/api/brief`；运行日志用 RemoteTrigger `list_runs` → `get_run_log`。
+- 沙箱不出公网，Routine 只读写 D1，不抓数据；抓取仍在 Worker。
+
 ## API
 
 全部 `GET`，`Cache-Control: public, max-age=300`。
@@ -76,6 +85,8 @@ for f in backfill/github-*.sql; do ./node_modules/.bin/wrangler d1 execute even-
 - `/api/items?source=&kind=&since=<ISO>&limit=<≤200>&offset=` → `{ items }`（不含 `raw`、`author_hash`；`body` 截 300 字）
 - `/api/projects?since=&limit=&offset=` → `{ projects }`，带最新分类（用户版优先）
 - `/api/metrics?entity=&entity_id=&metric=&days=30` → `{ points: [{ date, value }] }`
+- `/api/brief[?date=YYYY-MM-DD]` → `{ date, markdown_zh, markdown_en, json, at }`，没有简报时 404
+- `/api/projects` 默认不含最新分类为 `off-topic` 的项目，`?include=all` 才含
 
 ## 回滚
 
