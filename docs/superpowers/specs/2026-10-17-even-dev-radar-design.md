@@ -195,6 +195,14 @@ Routine 的 prompt 和归类规则放在仓库里（`routine/`），Routine 配 
    - 搜索关键词从 10 个减到 6 个主词（`"even realities"`、`"even g2"`、`evenhub`、`"even hub"`、`@evenrealities`、`even_hub_sdk`），其余 4 个每周轮一次。
 2. **站点双语。** 界面、分类标签、简报都是中英两份：页面右上角中/EN 切换（默认跟浏览器语言，记在 localStorage），简报 `briefs` 表存 `markdown_zh` 和 `markdown_en`，Routine 一次写两份。关于页、非官方声明也两份。
 
+3. **第二阶段补充（2026-10-17 晚）**：
+   - 分类骨架加一个一级值 `off-topic`（与 `unsure` 并列）：Routine 判定与 Even 眼镜无关的项目打它，不进地图、不进简报，`/api/projects` 默认不返回（`?include=all` 才返回）。
+   - 简报投递：第二阶段加 `GET /api/brief`（最新一份或 `?date=`），并由 Routine 同步写进 Notion 的「Even 雷达日报」页（每天一个子页）；网页上线后撤 Notion。
+   - GitHub 私有仓库 `2939427213a-boop/even-dev-radar` 已建（Routine 的 git source）。
+   - Worker 的 GITHUB_TOKEN 暂用 gh 登录 token，用户确认权限范围可接受。
+   - Reddit 官方 API 需走工单（2026-10 起新建 script 应用被 Responsible Builder Policy 拦），工单已提交；批复前 Reddit 源缺席，需求信号先只靠 HN。
+   - 第一阶段上线实测：免费版每账号 5 个 cron 触发器已用满，`*/15 9-10 * * *` 一条表达式；`"even hub"` 关键词改为 `"even hub" NOT event NOT events`。
+
 ## 12. 需要用户动手的事（builder 不能代做）
 
 1. Reddit：建一个 script 类型的 OAuth 应用，给出 client id / secret。
