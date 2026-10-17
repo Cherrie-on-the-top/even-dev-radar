@@ -7,7 +7,9 @@ import { d1Sink } from './sink';
 import { runners } from './sources';
 import type { Ctx } from './sources/types';
 
-const LINK_HOUR_UTC = 10; // the fifth and last cron of the day
+// The free plan allows 5 cron triggers per account, so one expression (*/15 9-10 UTC) covers the day; projects are
+// linked once, on the 10:00 run. The 10:15-10:45 runs only drain whatever is left in the queue.
+const LINK_AT_UTC = { hour: 10, minute: 0 };
 
 // Task kinds are prefixed by their source: gh_* → github, npm_*, reddit_*, hn_*, discord_*.
 export function sourceOf(kind: string): string {
@@ -19,6 +21,7 @@ export interface RunResult {
   seeded: boolean;
   ran: number;
   skipped: number;
+  linked: number;
   budgetUsed: number;
   d1Calls: number;
 }
@@ -44,11 +47,11 @@ export async function runScheduled(env: Env, now: Date): Promise<RunResult> {
   });
 
   let linked = 0;
-  if (now.getUTCHours() === LINK_HOUR_UTC) linked = await linkProjects(env.DB, sink);
+  if (now.getUTCHours() === LINK_AT_UTC.hour && now.getUTCMinutes() === LINK_AT_UTC.minute) linked = await linkProjects(env.DB, sink);
 
   const summary = { at: now.toISOString(), seeded, ran, skipped, linked, budgetUsed: budget.used, d1Calls: budget.d1Calls };
   setSyncState(sink, 'cron:last', JSON.stringify(summary), true);
   await sink.flush();
   console.log('cron run', JSON.stringify(summary));
-  return { seeded, ran, skipped, budgetUsed: budget.used, d1Calls: budget.d1Calls };
+  return { seeded, ran, skipped, linked, budgetUsed: budget.used, d1Calls: budget.d1Calls };
 }

@@ -81,4 +81,12 @@ describe('runScheduled', () => {
     await runScheduled(env, new Date('2026-10-17T10:00:00Z'));
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM projects').first<{ n: number }>())?.n).toBe(1);
   });
+
+  it('does not link again on the spare runs after 10:00', async () => {
+    mockEmptyUpstreams();
+    await env.DB.prepare("INSERT INTO items (source, external_id, kind, title, url, created_at, fetched_at, updated_at, raw) VALUES ('github', 'a/b', 'repo', 'a/b', 'u', 'c', 'f', 'p', '{}')").run();
+    const r = await runScheduled(env, new Date('2026-10-17T10:15:00Z'));
+    expect(r.linked).toBe(0);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM projects').first<{ n: number }>())?.n).toBe(0);
+  });
 });

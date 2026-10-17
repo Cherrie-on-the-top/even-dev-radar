@@ -19,7 +19,7 @@
     { "binding": "DB", "database_name": "even-dev-radar", "database_id": "b3d7708a-bb2a-4e8b-9281-846fe8d9ec08", "migrations_dir": "migrations" }
   ],
   // UTC. New York daylight time 05:00, 05:15, 05:30, 05:45, 06:00 — five runs, each under the free-plan subrequest cap.
-  "triggers": { "crons": ["0,15,30,45 9 * * *", "0 10 * * *"] },
+  "triggers": { "crons": ["*/15 9-10 * * *"] },
   "vars": {
     "BUDGET_PER_RUN": "40"
   }
