@@ -1,0 +1,98 @@
+import { env } from 'cloudflare:test';
+import { describe, expect, it } from 'vitest';
+import { Budget } from '../src/worker/budget';
+import { drain, enqueue, seedDaily, type Task } from '../src/worker/queue';
+import { d1Sink } from '../src/worker/sink';
+
+async function count(where = '1=1'): Promise<number> {
+  const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM fetch_queue WHERE ${where}`).first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+describe('Budget', () => {
+  it('refuses to take more than is left and does not deduct', () => {
+    const b = new Budget(2);
+    expect(b.take()).toBe(true);
+    expect(b.take(2)).toBe(false);
+    expect(b.left).toBe(1);
+    expect(b.take()).toBe(true);
+    expect(b.used).toBe(2);
+  });
+});
+
+describe('seedDaily', () => {
+  it('seeds once per day', async () => {
+    const sink = d1Sink(env.DB, new Budget(50));
+    expect(await seedDaily(env.DB, sink, '2026-10-14', 3)).toBe(true);
+    const n = await count();
+    expect(n).toBe(22);
+    expect(await seedDaily(env.DB, sink, '2026-10-14', 3)).toBe(false);
+    expect(await count()).toBe(n);
+  });
+
+  it('adds the weekly keywords on Monday and the star refresh on Sunday', async () => {
+    const sink = d1Sink(env.DB, new Budget(50));
+    await seedDaily(env.DB, sink, '2026-10-12', 1);
+    expect(await count("kind = 'gh_search'")).toBe(10);
+    expect(await count("kind = 'gh_stars_batch'")).toBe(0);
+    await seedDaily(env.DB, sink, '2026-10-18', 0);
+    expect(await count("kind = 'gh_stars_batch'")).toBe(1);
+    expect(await count("kind = 'gh_search'")).toBe(16);
+  });
+});
+
+describe('enqueue', () => {
+  it('does not duplicate an open task with the same kind and dedupeKey', async () => {
+    const sink = d1Sink(env.DB, new Budget(50));
+    enqueue(sink, 'gh_repo', { full: 'a/b' }, 20, undefined, 'a/b');
+    enqueue(sink, 'gh_repo', { full: 'a/b' }, 20, undefined, 'a/b');
+    enqueue(sink, 'gh_repo', { full: 'a/c' }, 20, undefined, 'a/c');
+    await sink.flush();
+    expect(await count()).toBe(2);
+  });
+});
+
+describe('drain', () => {
+  it('stops when fewer than 3 budget units remain', async () => {
+    const budget = new Budget(4);
+    const sink = d1Sink(env.DB, budget);
+    for (const i of [1, 2, 3]) enqueue(sink, 'x', { i }, i);
+    await sink.flush();
+    budget.reset();
+
+    const seen: Task[] = [];
+    const result = await drain(env.DB, sink, budget, async (task, b) => {
+      seen.push(task);
+      b.take();
+    });
+    expect(seen.map((t) => t.payload.i)).toEqual([1]);
+    expect(result).toEqual({ ran: 1, skipped: 2 });
+    expect(await count('done_at IS NOT NULL')).toBe(1);
+  });
+
+  it('records a failed attempt and leaves the task open', async () => {
+    const budget = new Budget(50);
+    const sink = d1Sink(env.DB, budget);
+    enqueue(sink, 'x', {}, 1);
+    await sink.flush();
+    await drain(env.DB, sink, budget, async () => {
+      throw new Error('kaboom');
+    });
+    const row = await env.DB.prepare('SELECT attempts, done_at, last_error FROM fetch_queue').first<{ attempts: number; done_at: string | null; last_error: string }>();
+    expect(row).toEqual({ attempts: 1, done_at: null, last_error: 'kaboom' });
+  });
+
+  it('skips tasks whose not_before is in the future', async () => {
+    const budget = new Budget(50);
+    const sink = d1Sink(env.DB, budget);
+    enqueue(sink, 'x', { i: 'later' }, 1, '2999-01-01T00:00:00Z');
+    enqueue(sink, 'x', { i: 'now' }, 2);
+    await sink.flush();
+    const seen: unknown[] = [];
+    const r = await drain(env.DB, sink, budget, async (t) => {
+      seen.push(t.payload.i);
+    });
+    expect(seen).toEqual(['now']);
+    expect(r.ran).toBe(1);
+  });
+});

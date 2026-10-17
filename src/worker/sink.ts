@@ -1,0 +1,29 @@
+import type { Budget } from './budget';
+
+// Collects write statements and commits them in as few D1 round-trips as possible.
+// sqlFileSink (backfill) implements the same interface but writes a .sql file instead.
+export interface Sink {
+  exec(sql: string, params?: unknown[]): void;
+  flush(): Promise<void>;
+}
+
+// D1 caps bound parameters per batch; 100 statements per batch stays well inside it.
+const BATCH_SIZE = 100;
+
+export function d1Sink(db: D1Database, budget: Budget): Sink {
+  let pending: D1PreparedStatement[] = [];
+  return {
+    exec(sql, params = []) {
+      pending.push(db.prepare(sql).bind(...(params as (string | number | null)[])));
+    },
+    async flush() {
+      if (pending.length === 0) return;
+      const stmts = pending;
+      pending = [];
+      for (let i = 0; i < stmts.length; i += BATCH_SIZE) {
+        budget.take(1);
+        await db.batch(stmts.slice(i, i + BATCH_SIZE));
+      }
+    },
+  };
+}

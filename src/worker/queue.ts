@@ -1,0 +1,95 @@
+import type { Budget } from './budget';
+import { getSyncState, now, setSyncState } from './db';
+import type { Sink } from './sink';
+
+export type Task = { id: number; kind: string; payload: Record<string, unknown>; priority: number };
+
+// Search terms. MAIN runs daily; WEEKLY only on Monday (lower-yield terms).
+export const MAIN_KEYWORDS = ['"even realities"', '"even g2"', 'evenhub', '"even hub"', '@evenrealities', 'even_hub_sdk'];
+export const WEEKLY_KEYWORDS = ['"even g1"', '"even r1"', '"even terminal"', '.ehpk'];
+export const REDDIT_HOME = 'EvenRealities';
+export const REDDIT_SUBS = ['smartglasses', 'augmentedreality', 'ClaudeAI', 'LocalLLaMA'];
+export const REDDIT_QUERY = '"even g2" OR "even realities"';
+export const HN_QUERIES = ['"even realities"', '"even g2"'];
+export const CODE_SEARCH_QUERY = '"@evenrealities/even_hub_sdk" extension:ts extension:js extension:tsx extension:jsx';
+
+// A task with dedupeKey is skipped when an open task of the same kind already carries that key.
+export function enqueue(sink: Sink, kind: string, payload: Record<string, unknown>, priority: number, notBefore?: string, dedupeKey?: string): void {
+  const body = JSON.stringify(dedupeKey === undefined ? payload : { ...payload, dedupeKey });
+  if (dedupeKey === undefined) {
+    sink.exec('INSERT INTO fetch_queue (kind, payload, priority, not_before, created_at) VALUES (?, ?, ?, ?, ?)', [kind, body, priority, notBefore ?? null, now()]);
+    return;
+  }
+  sink.exec(
+    `INSERT INTO fetch_queue (kind, payload, priority, not_before, created_at)
+     SELECT ?, ?, ?, ?, ?
+     WHERE NOT EXISTS (
+       SELECT 1 FROM fetch_queue WHERE kind = ? AND done_at IS NULL AND json_extract(payload, '$.dedupeKey') = ?
+     )`,
+    [kind, body, priority, notBefore ?? null, now(), kind, dedupeKey],
+  );
+}
+
+// Plant the day's tasks once. Returns false when the day was already seeded. Flushes the sink.
+export async function seedDaily(db: D1Database, sink: Sink, date: string, weekday: number): Promise<boolean> {
+  const key = `seed:${date}`;
+  if ((await getSyncState(db, key)) !== null) return false;
+
+  for (const q of MAIN_KEYWORDS) enqueue(sink, 'gh_search', { q }, 10);
+  if (weekday === 1) for (const q of WEEKLY_KEYWORDS) enqueue(sink, 'gh_search', { q }, 10);
+  enqueue(sink, 'reddit_new', { sub: REDDIT_HOME }, 15);
+  enqueue(sink, 'gh_code_search', { q: CODE_SEARCH_QUERY }, 20);
+  if (weekday === 0) enqueue(sink, 'gh_stars_batch', {}, 30);
+  for (const q of MAIN_KEYWORDS) enqueue(sink, 'npm_search', { q }, 40);
+  for (const sub of REDDIT_SUBS) enqueue(sink, 'reddit_search', { sub, q: REDDIT_QUERY }, 45);
+  for (const q of HN_QUERIES) enqueue(sink, 'hn_search', { q }, 50);
+  enqueue(sink, 'reddit_refresh', {}, 60);
+  enqueue(sink, 'discord_count', {}, 70);
+  setSyncState(sink, key, date, true);
+  await sink.flush();
+  return true;
+}
+
+const MAX_ATTEMPTS = 3;
+// Each task needs its own request, a possible follow-up write, and the final flush.
+const RESERVE = 3;
+
+type QueueRow = { id: number; kind: string; payload: string; priority: number };
+
+// Run open tasks in priority order until the budget would drop below the reserve.
+export async function drain(
+  db: D1Database,
+  sink: Sink,
+  budget: Budget,
+  runner: (task: Task, budget: Budget) => Promise<void>,
+): Promise<{ ran: number; skipped: number }> {
+  budget.take(1);
+  const { results } = await db
+    .prepare(
+      `SELECT id, kind, payload, priority FROM fetch_queue
+       WHERE done_at IS NULL AND (not_before IS NULL OR not_before <= ?) AND attempts < ?
+       ORDER BY priority, id`,
+    )
+    .bind(now(), MAX_ATTEMPTS)
+    .all<QueueRow>();
+
+  let ran = 0;
+  let skipped = 0;
+  for (const row of results) {
+    if (budget.left < RESERVE) {
+      skipped++;
+      continue;
+    }
+    const task: Task = { id: row.id, kind: row.kind, payload: JSON.parse(row.payload), priority: row.priority };
+    try {
+      await runner(task, budget);
+      sink.exec('UPDATE fetch_queue SET done_at = ?, last_error = NULL WHERE id = ?', [now(), task.id]);
+      ran++;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      sink.exec('UPDATE fetch_queue SET attempts = attempts + 1, last_error = ? WHERE id = ?', [msg.slice(0, 500), task.id]);
+    }
+  }
+  await sink.flush();
+  return { ran, skipped };
+}
