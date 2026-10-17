@@ -1,1 +1,258 @@
-<!doctype html><title>even-dev-radar</title>ok
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Even 雷达</title>
+<meta name="description" content="Even Realities 眼镜开发者生态雷达：每天从 GitHub、npm、Hacker News 收集围绕 G1 / G2 / Even Hub 的新项目。非官方。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4efe4;
+    --paper-deep: #ebe4d4;
+    --ink: #121212;
+    --ink-2: #3a3a3a;
+    --grey: #8a857a;
+    --rule: #d9d1bf;
+    --accent: #2f6b4a;
+    --lens: #0b1510;
+    --lens-glow: #7ef2a6;
+    --lens-dim: #3f8a5c;
+    --serif: "Fraunces", "Noto Serif SC", "Songti SC", serif;
+    --sans: "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .page { max-width: 880px; margin: 0 auto; padding: 0 16px 80px; }
+
+  /* 报头 */
+  header.mast { padding: 40px 0 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
+  header.mast h1 {
+    font-family: var(--serif); font-weight: 600; font-size: 44px; letter-spacing: -0.01em;
+    margin: 0; line-height: 1;
+  }
+  header.mast p { margin: 0; color: var(--ink-2); max-width: 44ch; }
+
+  /* 镜片：模拟 G2 单色绿显示 */
+  .lens {
+    background: var(--lens); color: var(--lens-glow);
+    font-family: var(--mono); font-size: 13.5px; line-height: 1.75;
+    border-radius: 6px; padding: 18px 22px;
+    box-shadow: inset 0 0 0 1px #1d3326, inset 0 0 60px rgba(126,242,166,.06);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px;
+  }
+  .lens .row { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
+  .lens .row span:first-child { color: var(--lens-dim); }
+  .lens .full { grid-column: 1 / -1; }
+  .lens .big { font-size: 20px; letter-spacing: .02em; }
+  .lens .dot::before { content: "●"; margin-right: 6px; font-size: 10px; vertical-align: 2px; }
+  .lens .ok::before { color: var(--lens-glow); }
+  .lens .bad::before { color: #f0a06a; }
+  .lens .bad { color: #f0a06a; }
+  .lens .wait { color: var(--lens-dim); }
+  @media (max-width: 560px) { .lens { grid-template-columns: 1fr; } }
+
+  /* 筛选 */
+  nav.filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 36px 0 10px; align-items: center; }
+  nav.filter button {
+    font: inherit; font-size: 14px; color: var(--ink-2); background: transparent;
+    border: 1px solid var(--rule); border-radius: 999px; padding: 5px 14px; cursor: pointer;
+  }
+  nav.filter button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  nav.filter .count { margin-left: auto; color: var(--grey); font-family: var(--mono); font-size: 12.5px; }
+
+  /* 条目流 */
+  ol.feed { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  ol.feed li { display: grid; grid-template-columns: 92px 1fr auto; gap: 4px 18px; padding: 14px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .when { font-family: var(--mono); font-size: 12.5px; color: var(--grey); white-space: nowrap; }
+  .title { font-family: var(--serif); font-size: 18px; font-weight: 500; line-height: 1.3; }
+  .title a:hover { text-decoration-color: var(--accent); }
+  .src { font-family: var(--mono); font-size: 11.5px; color: var(--accent); margin-left: 8px; white-space: nowrap; }
+  .desc { grid-column: 2; color: var(--ink-2); max-width: 64ch; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .stat { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; text-align: right; }
+  .stat small { color: var(--grey); }
+  @media (max-width: 560px) {
+    ol.feed li { grid-template-columns: 1fr auto; }
+    .when { grid-column: 1 / -1; }
+    .desc { grid-column: 1 / -1; }
+  }
+
+  .more { margin: 24px 0 0; text-align: center; }
+  .more button { font: inherit; background: transparent; border: 1px solid var(--ink); border-radius: 999px; padding: 8px 22px; cursor: pointer; color: var(--ink); }
+  .more button:disabled { color: var(--grey); border-color: var(--rule); cursor: default; }
+  .empty { padding: 40px 0; color: var(--grey); text-align: center; }
+
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--grey); font-size: 13px; max-width: 70ch; }
+  footer p { margin: 0 0 6px; }
+  footer code { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lens .pulse { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .45; } }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="mast">
+    <h1>Even 雷达</h1>
+    <p>每天收集围绕 Even Realities G1 / G2 眼镜和 Even Hub 的开发者项目。GitHub、npm、Hacker News 三个来源，自动抓取。</p>
+  </header>
+
+  <section class="lens" id="lens" aria-label="抓取状态">
+    <div class="row full big"><span>EVEN RADAR</span><span id="lens-clock" class="pulse">…</span></div>
+    <div class="row"><span>最近一次抓取</span><span id="lens-at">…</span></div>
+    <div class="row"><span>本次跑了</span><span id="lens-run">…</span></div>
+    <div class="row"><span>github</span><span id="src-github" class="dot wait">…</span></div>
+    <div class="row"><span>npm</span><span id="src-npm" class="dot wait">…</span></div>
+    <div class="row"><span>hn</span><span id="src-hn" class="dot wait">…</span></div>
+    <div class="row"><span>discord</span><span id="src-discord" class="dot wait">…</span></div>
+    <div class="row full"><span>队列待处理</span><span id="lens-queue">…</span></div>
+  </section>
+
+  <nav class="filter" aria-label="按来源筛选">
+    <button type="button" data-source="" aria-pressed="true">全部</button>
+    <button type="button" data-source="github" aria-pressed="false">GitHub</button>
+    <button type="button" data-source="npm" aria-pressed="false">npm</button>
+    <button type="button" data-source="hn" aria-pressed="false">Hacker News</button>
+    <span class="count" id="count"></span>
+  </nav>
+
+  <ol class="feed" id="feed"></ol>
+  <div class="empty" id="empty" hidden>这个来源还没有条目。</div>
+  <div class="more"><button type="button" id="more" hidden>再看 60 条</button></div>
+
+  <footer>
+    <p>非官方项目，与 Even Realities 无关联。数据每天 09:00–10:45 UTC 分批抓取，页面缓存 5 分钟。</p>
+    <p>接口：<code>/api/items</code> <code>/api/projects</code> <code>/api/brief</code> <code>/api/health</code>。分类看板和每日简报在数据到位后上线。</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const PAGE = 60;
+  const $ = (id) => document.getElementById(id);
+  const feed = $('feed');
+  let source = '';
+  let offset = 0;
+  let shown = 0;
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fmtUtc = (iso) => iso ? iso.replace('T', ' ').slice(0, 16) + ' UTC' : '—';
+  const dayOf = (iso) => iso ? iso.slice(0, 10) : '';
+  const ago = (iso) => {
+    if (!iso) return '';
+    const d = (Date.now() - Date.parse(iso)) / 36e5;
+    if (d < 1) return '刚刚';
+    if (d < 24) return `${Math.floor(d)} 小时前`;
+    const days = Math.floor(d / 24);
+    return days < 30 ? `${days} 天前` : dayOf(iso);
+  };
+
+  // README 正文取第一段真正的文字：跳过标题、徽章和空行。
+  const blurb = (body) => {
+    if (!body) return '';
+    for (const line of body.split('\n')) {
+      const t = line.trim();
+      if (!t || t.startsWith('#') || t.startsWith('[![') || t.startsWith('<') || t.startsWith('!')) continue;
+      const clean = t.replace(/[*_`]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+      // 接口只给正文前 300 字，被截断的段落补个省略号。
+      return body.length >= 300 && !/[.。!！?？]$/.test(clean) ? clean + '…' : clean;
+    }
+    return '';
+  };
+
+  const stat = (it) => {
+    const m = it.metrics || {};
+    if (it.source === 'github') return `${m.stars ?? 0} <small>star</small>`;
+    if (it.source === 'npm') return `${m.weekly ?? 0} <small>周下载</small>`;
+    if (it.source === 'hn') return `${m.points ?? 0} <small>分</small> ${m.num_comments ?? 0} <small>评论</small>`;
+    return '';
+  };
+  const srcLabel = { github: 'github', npm: 'npm', hn: 'hn' };
+  const kindLabel = { repo: '', package: '', story: '帖子', comment: '评论' };
+
+  const render = (items) => {
+    for (const it of items) {
+      const li = document.createElement('li');
+      const kind = kindLabel[it.kind] ? ` · ${kindLabel[it.kind]}` : '';
+      li.innerHTML =
+        `<span class="when" title="${esc(it.created_at)}">${ago(it.created_at)}</span>` +
+        `<span class="title"><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title || it.external_id)}</a><span class="src">${srcLabel[it.source] || esc(it.source)}${kind}</span></span>` +
+        `<span class="stat">${stat(it)}</span>` +
+        `<span class="desc">${esc(blurb(it.body))}</span>`;
+      feed.appendChild(li);
+    }
+  };
+
+  async function load(reset) {
+    if (reset) { feed.innerHTML = ''; offset = 0; shown = 0; $('empty').hidden = true; }
+    const btn = $('more');
+    btn.disabled = true; btn.textContent = '加载中…';
+    const q = new URLSearchParams({ limit: PAGE, offset });
+    if (source) q.set('source', source);
+    try {
+      const r = await fetch(`/api/items?${q}`);
+      const { items } = await r.json();
+      render(items);
+      shown += items.length; offset += PAGE;
+      $('count').textContent = shown ? `${shown} 条` : '';
+      $('empty').hidden = shown > 0;
+      btn.hidden = items.length < PAGE;
+    } catch (e) {
+      $('empty').hidden = false; $('empty').textContent = '条目没有加载出来，稍后刷新再试。';
+    } finally {
+      btn.disabled = false; btn.textContent = `再看 ${PAGE} 条`;
+    }
+  }
+
+  async function health() {
+    try {
+      const h = await (await fetch('/api/health')).json();
+      const c = h.cron_last || {};
+      $('lens-at').textContent = fmtUtc(c.at);
+      $('lens-run').textContent = c.at ? `${c.ran ?? 0} 任务 · 预算 ${c.budgetUsed ?? 0}/40` : '—';
+      $('lens-queue').textContent = `${h.queue?.pending ?? 0} 待处理 · ${h.queue?.failed ?? 0} 失败`;
+      for (const k of ['github', 'npm', 'hn', 'discord']) {
+        const s = h.sources?.[k]; const el = $(`src-${k}`);
+        if (!s) { el.textContent = '未接入'; continue; }
+        el.className = `dot ${s.last_error ? 'bad' : 'ok'}`;
+        el.textContent = s.last_error ? `出错 ${dayOf(s.last_ok) || ''}`.trim() : `正常 ${fmtUtc(s.last_ok).slice(5, 16)}`;
+      }
+    } catch (e) {
+      $('lens-at').textContent = '状态接口没有响应';
+    }
+  }
+
+  const tick = () => { $('lens-clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+
+  for (const b of document.querySelectorAll('nav.filter button')) {
+    b.addEventListener('click', () => {
+      for (const o of document.querySelectorAll('nav.filter button')) o.setAttribute('aria-pressed', String(o === b));
+      source = b.dataset.source; load(true);
+    });
+  }
+  $('more').addEventListener('click', () => load(false));
+
+  health(); load(true);
+})();
+</script>
+</body>
+</html>
