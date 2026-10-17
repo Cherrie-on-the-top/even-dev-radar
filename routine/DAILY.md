@@ -141,7 +141,7 @@ JSON（`json` 列）：
 
 ## 9. Notion
 
-父页：`NOTION_PARENT_URL = （Task 5 填入）`
+父页：`NOTION_PARENT_URL = https://app.notion.com/p/3fc5c472f0c581b8ba1dc07d35d70f88`（page_id `3fc5c472f0c581b8ba1dc07d35d70f88`，标题「Even 雷达日报」）
 
 在父页下建一个子页，标题 `YYYY-MM-DD Even 雷达`，正文：
 
