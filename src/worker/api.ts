@@ -119,6 +119,19 @@ async function metrics(db: D1Database, q: URLSearchParams): Promise<Response> {
   return json({ points: results });
 }
 
+type BriefRow = { date: string; markdown_zh: string | null; markdown_en: string | null; json: string | null; at: string };
+
+// Latest brief, or the one for ?date=YYYY-MM-DD. The Routine writes one row per day.
+async function brief(db: D1Database, q: URLSearchParams): Promise<Response> {
+  const date = q.get('date');
+  if (date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BadRequest('date must be YYYY-MM-DD');
+  const row = date
+    ? await db.prepare('SELECT date, markdown_zh, markdown_en, json, at FROM briefs WHERE date = ?').bind(date).first<BriefRow>()
+    : await db.prepare('SELECT date, markdown_zh, markdown_en, json, at FROM briefs ORDER BY date DESC LIMIT 1').first<BriefRow>();
+  if (!row) return json({ error: 'no brief' }, 404);
+  return json({ ...row, json: parseJson(row.json) });
+}
+
 async function health(db: D1Database): Promise<Response> {
   const [state, queue] = await db.batch([
     db.prepare("SELECT key, value, last_ok, last_error FROM sync_state WHERE key LIKE 'source:%' OR key = 'cron:last'"),
@@ -147,6 +160,8 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
         return await projects(env.DB, url.searchParams);
       case '/api/metrics':
         return await metrics(env.DB, url.searchParams);
+      case '/api/brief':
+        return await brief(env.DB, url.searchParams);
       default:
         return json({ error: 'not found' }, 404);
     }

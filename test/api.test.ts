@@ -74,6 +74,26 @@ describe('GET /api/health', () => {
   });
 });
 
+describe('GET /api/brief', () => {
+  it('returns the latest brief, or the one for ?date', async () => {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO briefs (date, markdown_zh, markdown_en, json, at) VALUES ('2026-10-17', '昨', 'y', '{\"new\":[]}', 'x')"),
+      env.DB.prepare("INSERT INTO briefs (date, markdown_zh, markdown_en, json, at) VALUES ('2026-10-18', '今', 't', 'not json', 'x')"),
+    ]);
+    const latest = await (await get('/api/brief')).json<{ date: string; json: unknown }>();
+    expect(latest.date).toBe('2026-10-18');
+    expect(latest.json).toBeNull();
+    const old = await (await get('/api/brief?date=2026-10-17')).json<{ markdown_zh: string; json: unknown }>();
+    expect(old.markdown_zh).toBe('昨');
+    expect(old.json).toEqual({ new: [] });
+  });
+
+  it('404s when there is no brief and 400s on a bad date', async () => {
+    expect((await get('/api/brief')).status).toBe(404);
+    expect((await get('/api/brief?date=18-10')).status).toBe(400);
+  });
+});
+
 describe('unknown routes', () => {
   it('returns 404 JSON', async () => {
     const res = await get('/api/nope');
