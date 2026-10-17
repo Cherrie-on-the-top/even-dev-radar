@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "even-dev-radar",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-08-22",
+  "account_id": "6eea0c0db7f7abff29599f723cf4c6c0",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "routes": [{ "pattern": "glasses.haoli-agi.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "even-dev-radar", "database_id": "TBD", "migrations_dir": "migrations" }
+  ],
+  // UTC. New York daylight time 05:00, 05:15, 05:30, 05:45, 06:00 — five runs, each under the free-plan subrequest cap.
+  "triggers": { "crons": ["0,15,30,45 9 * * *", "0 10 * * *"] },
+  "vars": {
+    "BUDGET_PER_RUN": "40"
+  }
+  // Secrets via `wrangler secret put`, never here: GITHUB_TOKEN, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET
+}
