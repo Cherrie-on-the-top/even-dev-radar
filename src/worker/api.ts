@@ -79,6 +79,10 @@ async function projects(db: D1Database, q: URLSearchParams): Promise<Response> {
   const limit = Math.max(1, intParam(q, 'limit', 50, MAX_LIMIT));
   const offset = intParam(q, 'offset', 0, Number.MAX_SAFE_INTEGER);
   const since = isoParam(q, 'since');
+  const where: string[] = [];
+  if (since) where.push('p.last_activity >= ?');
+  // Off-topic projects (per their latest classification) stay out unless ?include=all asks for them.
+  if (q.get('include') !== 'all') where.push("(c.primary_cat IS NULL OR c.primary_cat != 'off-topic')");
   const { results } = await db
     .prepare(
       `SELECT p.id, p.slug, p.name, p.url, p.primary_source, p.github_item_id, p.npm_item_id, p.reddit_item_id, p.first_seen, p.last_activity,
@@ -89,7 +93,7 @@ async function projects(db: D1Database, q: URLSearchParams): Promise<Response> {
        LEFT JOIN classifications c ON c.id = (
          SELECT id FROM classifications WHERE project_id = p.id ORDER BY (by = 'user') DESC, at DESC LIMIT 1
        )
-       ${since ? 'WHERE p.last_activity >= ?' : ''}
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
        ORDER BY p.last_activity DESC, p.id DESC LIMIT ? OFFSET ?`,
     )
     .bind(...(since ? [since] : []), limit, offset)

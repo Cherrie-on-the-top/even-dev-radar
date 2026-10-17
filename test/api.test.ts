@@ -56,6 +56,19 @@ describe('GET /api/projects', () => {
   });
 });
 
+describe('GET /api/projects (off-topic)', () => {
+  it('hides off-topic projects unless include=all', async () => {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO projects (id, slug, name, primary_source, first_seen, last_activity) VALUES (8, 'x/y', 'y', 'github', '2026-10-01T00:00:00Z', '2026-10-11T00:00:00Z')"),
+      env.DB.prepare("INSERT INTO classifications (project_id, taxonomy_version, primary_cat, by, at) VALUES (8, 'v1', 'off-topic', 'claude', '2026-10-16T00:00:00Z')"),
+    ]);
+    const shown = await (await get('/api/projects')).json<{ projects: { id: number }[] }>();
+    expect(shown.projects.map((p) => p.id)).toEqual([7]);
+    const all = await (await get('/api/projects?include=all')).json<{ projects: { id: number }[] }>();
+    expect(all.projects.map((p) => p.id)).toEqual([8, 7]);
+  });
+});
+
 describe('GET /api/metrics', () => {
   it('returns one point per day for an entity/metric', async () => {
     const res = await get('/api/metrics?entity=github&entity_id=a/b&metric=stars&days=30');
