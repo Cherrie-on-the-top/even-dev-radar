@@ -6,4 +6,4 @@ export const REDDIT_SUBS = ['smartglasses', 'augmentedreality', 'ClaudeAI', 'Loc
 export const REDDIT_QUERY = '"even g2" OR "even realities"';
 export const HN_QUERIES = ['"even realities"', '"even g2"'];
 export const CODE_SEARCH_QUERY = '"@evenrealities/even_hub_sdk" extension:ts extension:js extension:tsx extension:jsx';
-export const UA = 'even-dev-radar/1.0 (+https://glasses.haoli-agi.com)';
+export const UA = 'even-dev-radar/0.1 (+https://glasses.haoli-agi.com)';

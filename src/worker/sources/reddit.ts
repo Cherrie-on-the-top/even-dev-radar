@@ -42,7 +42,7 @@ export async function postToItem(p: RedditPost): Promise<ItemInput> {
     authorHash: await authorHash(p.author),
     createdAt: new Date(p.created_utc * 1000).toISOString(),
     metrics: { score: p.score, num_comments: p.num_comments, upvote_ratio: p.upvote_ratio ?? 0 },
-    raw: { id: p.id, subreddit: p.subreddit, link_flair_text: p.link_flair_text, is_self: p.is_self ?? null, url: p.url ?? null },
+    raw: p,
   };
 }
 

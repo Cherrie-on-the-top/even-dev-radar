@@ -49,15 +49,7 @@ export function pkgToItem(obj: NpmSearchObject): ItemInput {
     authorHash: p.publisher?.username,
     createdAt: p.date,
     metrics: { weekly: obj.downloads?.weekly ?? 0, monthly: obj.downloads?.monthly ?? 0 },
-    raw: {
-      name: p.name,
-      version: p.version ?? null,
-      description: p.description ?? null,
-      keywords: p.keywords ?? [],
-      links: p.links ?? {},
-      publisher: p.publisher?.username ?? null,
-      repo_full_name: repoFullName(p.links?.repository),
-    },
+    raw: { ...obj, repo_full_name: repoFullName(p.links?.repository) },
   };
 }
 

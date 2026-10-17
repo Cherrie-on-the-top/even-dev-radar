@@ -37,7 +37,7 @@ export async function hitToItem(h: HnHit): Promise<ItemInput> {
     authorHash: await authorHash(h.author),
     createdAt: h.created_at,
     metrics: { points: h.points ?? 0, num_comments: h.num_comments ?? 0 },
-    raw: { story_id: h.story_id ?? null, tags: h._tags.filter((t) => !t.startsWith('author_')), hn_url: itemUrl },
+    raw: h,
   };
 }
 

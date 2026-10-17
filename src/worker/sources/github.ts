@@ -27,7 +27,6 @@ export interface GhRepo {
   owner: { login: string; type?: string };
 }
 
-// Only the fields the site and the classifier need; the full search object is ~100 keys.
 export function repoToItem(repo: GhRepo): ItemInput {
   return {
     source: 'github',
@@ -40,17 +39,7 @@ export function repoToItem(repo: GhRepo): ItemInput {
     createdAt: repo.created_at,
     updatedAt: repo.pushed_at,
     metrics: { stars: repo.stargazers_count, forks: repo.forks_count, watchers: repo.watchers_count, open_issues: repo.open_issues_count },
-    raw: {
-      full_name: repo.full_name,
-      description: repo.description,
-      language: repo.language ?? null,
-      topics: repo.topics ?? [],
-      homepage: repo.homepage ?? null,
-      archived: repo.archived ?? false,
-      fork: repo.fork ?? false,
-      license: repo.license?.spdx_id ?? null,
-      owner: { login: repo.owner.login, type: repo.owner.type ?? null },
-    },
+    raw: repo,
   };
 }
 
