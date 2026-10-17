@@ -32,10 +32,12 @@ describe('runners registry', () => {
 
 describe('runScheduled', () => {
   it('seeds once per day, drains within budget and records the last run', async () => {
-    mockEmptyUpstreams();
+    const calls = mockEmptyUpstreams();
     const first = await runScheduled(env, new Date('2026-10-17T09:00:00Z'));
     expect(first.seeded).toBe(true);
+    expect(first.budgetUsed).toBe(calls.length);
     expect(first.budgetUsed).toBeLessThanOrEqual(40);
+    expect(first.d1Calls).toBeGreaterThan(0);
     expect(first.ran).toBeGreaterThan(0);
 
     const second = await runScheduled(env, new Date('2026-10-17T09:15:00Z'));

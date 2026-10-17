@@ -17,6 +17,7 @@ import type { Ctx } from '../src/worker/sources/types';
 import { fakeD1 } from './fake-d1';
 
 const STATEMENTS_PER_FILE = 500;
+const MAX_STATEMENT_BYTES = 90 * 1024; // D1 rejects statements over 100 KB
 const PAUSE_MS: Record<string, number> = { gh_search: 2100, gh_code_search: 6100 }; // search APIs: 30/min and 10/min
 const DEFAULT_PAUSE_MS = 250;
 
@@ -101,7 +102,17 @@ async function runSource(source: string, env: Env, db: D1Database, outDir: strin
   console.log(`== ${source}`);
   const budget = new Budget(Number.POSITIVE_INFINITY);
   const writer = fileWriter(outDir, source);
-  const sink = teeSink(d1Sink(db, budget), sqlFileSink(writer.write));
+  const oversize = fileWriter(outDir, `${source}-oversize`);
+  const sink = teeSink(
+    d1Sink(db, budget),
+    sqlFileSink(writer.write, {
+      maxBytes: MAX_STATEMENT_BYTES,
+      onOversize: (line) => {
+        console.warn(`  statement over ${MAX_STATEMENT_BYTES} bytes kept out of the main files (see ${source}-oversize-*.sql)`);
+        oversize.write(line);
+      },
+    }),
+  );
   SEEDS[source](sink);
   await sink.flush();
 
@@ -128,6 +139,7 @@ async function runSource(source: string, env: Env, db: D1Database, outDir: strin
   const failed = await db.prepare('SELECT kind, last_error FROM fetch_queue WHERE done_at IS NULL').all<{ kind: string; last_error: string }>();
   for (const f of failed.results) console.warn(`  gave up: ${f.kind}: ${f.last_error}`);
   writer.close();
+  oversize.close();
   const counts = await db.prepare('SELECT source, COUNT(*) AS n FROM items GROUP BY source').all<{ source: string; n: number }>();
   console.log('  items so far:', counts.results.map((r) => `${r.source}=${r.n}`).join(' '));
 }

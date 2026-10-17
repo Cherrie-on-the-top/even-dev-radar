@@ -6,7 +6,8 @@
   "account_id": "6eea0c0db7f7abff29599f723cf4c6c0",
   "workers_dev": false,
   "preview_urls": false,
-  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // invocation_logs on: the free plan allows 10 ms CPU per cron run, watch cpuTime for the first weeks.
+  "observability": { "enabled": true, "logs": { "invocation_logs": true } },
   "routes": [{ "pattern": "glasses.haoli-agi.com", "custom_domain": true }],
   "assets": {
     "directory": "./public",

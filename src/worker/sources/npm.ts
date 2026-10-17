@@ -81,7 +81,7 @@ const npm_search: TaskRunner = async (task, ctx) => {
   const items = (data?.objects ?? []).filter(isRelevant).map(pkgToItem);
   if (items.length === 0) return;
 
-  if (!ctx.budget.take(1)) throw new BudgetExhausted();
+  ctx.budget.countD1();
   const marks = items.map(() => '?').join(',');
   const { results } = await ctx.db
     .prepare(`SELECT external_id FROM items WHERE source = 'npm' AND external_id IN (${marks})`)

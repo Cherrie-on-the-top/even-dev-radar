@@ -53,7 +53,10 @@ describe('gh_search', () => {
     expect(results.map((r) => JSON.parse(r.metrics).stars).sort()).toEqual([0, 0, 5]);
     expect(await queueCount('gh_readme')).toBe(3);
     expect(await queueCount('gh_search')).toBe(1);
-    expect(c.budget.used).toBeGreaterThanOrEqual(2);
+    const readme = await env.DB.prepare("SELECT priority FROM fetch_queue WHERE kind = 'gh_readme'").first<{ priority: number }>();
+    expect(readme?.priority).toBe(80);
+    expect(c.budget.used).toBe(1); // one external request; the D1 read is counted separately
+    expect(c.budget.d1Calls).toBeGreaterThanOrEqual(1);
   });
 
   it('does not queue README again for unchanged repos', async () => {
@@ -67,7 +70,38 @@ describe('gh_search', () => {
   });
 });
 
+describe('gh_search refresh of an unchanged repo', () => {
+  it('updates metrics and fetched_at but leaves body and raw alone', async () => {
+    const changed = { ...search, items: search.items.map((r) => ({ ...r, description: 'EDITED', stargazers_count: 999 })) };
+    mockFetch([
+      { url: (u) => u.startsWith(`${GH}/search/repositories?`), body: search, times: 1 },
+      { url: (u) => u.startsWith(`${GH}/search/repositories?`), body: changed },
+    ]);
+    const c = ctx();
+    await ghRunners.gh_search(task('gh_search', { q: 'x' }), c);
+    await c.sink.flush();
+    await ghRunners.gh_search(task('gh_search', { q: 'x' }), c);
+    await c.sink.flush();
+    const row = await getItem(env.DB, 'github', 'thatcrispytoast/g2-claude-remote');
+    expect(row?.body).toBe(search.items[2].description);
+    expect(JSON.parse(row!.raw!).description).toBe(search.items[2].description);
+    expect(JSON.parse(row!.metrics!).stars).toBe(999);
+  });
+});
+
 describe('gh_readme', () => {
+  it('truncates the README to 64 KB of UTF-8, not 64 K characters', async () => {
+    mockFetch([{ url: `${GH}/repos/a/b/readme`, body: '汉'.repeat(40_000) }]);
+    const c = ctx();
+    c.sink.exec("INSERT INTO items (source, external_id, kind, fetched_at) VALUES ('github', 'a/b', 'repo', 'x')");
+    await c.sink.flush();
+    await ghRunners.gh_readme(task('gh_readme', { full_name: 'a/b' }), c);
+    await c.sink.flush();
+    const row = await getItem(env.DB, 'github', 'a/b');
+    expect(new TextEncoder().encode(row!.body!).length).toBeLessThanOrEqual(64 * 1024);
+    expect(row!.body!.length).toBeGreaterThan(20_000);
+  });
+
   it('stores the README body on the item', async () => {
     mockFetch([{ url: `${GH}/repos/jimrandomh/faceclaw/readme`, body: readme }]);
     const c = ctx();

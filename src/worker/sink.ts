@@ -21,7 +21,7 @@ export function d1Sink(db: D1Database, budget: Budget): Sink {
       const stmts = pending;
       pending = [];
       for (let i = 0; i < stmts.length; i += BATCH_SIZE) {
-        budget.take(1);
+        budget.countD1();
         await db.batch(stmts.slice(i, i + BATCH_SIZE));
       }
     },
@@ -36,9 +36,15 @@ function literal(v: unknown): string {
   return `'${s.replace(/'/g, "''")}'`;
 }
 
+export interface SqlFileOptions {
+  maxBytes?: number; // D1 rejects statements over 100 KB; anything above this goes to onOversize instead of write
+  onOversize?: (line: string) => void;
+}
+
 // Renders each exec as one complete statement with params inlined, for `wrangler d1 execute --file`.
 // Every `?` in the template is a placeholder, so a template must not contain one inside a string literal.
-export function sqlFileSink(write: (line: string) => void): Sink {
+export function sqlFileSink(write: (line: string) => void, options: SqlFileOptions = {}): Sink {
+  const encoder = new TextEncoder();
   return {
     exec(sql, params = []) {
       const parts = sql.split('?');
@@ -47,7 +53,12 @@ export function sqlFileSink(write: (line: string) => void): Sink {
       }
       let out = parts[0];
       for (let i = 0; i < params.length; i++) out += literal(params[i]) + parts[i + 1];
-      write(`${out};`);
+      const line = `${out};`;
+      if (options.maxBytes !== undefined && encoder.encode(line).length > options.maxBytes) {
+        (options.onOversize ?? write)(line);
+        return;
+      }
+      write(line);
     },
     async flush() {},
   };

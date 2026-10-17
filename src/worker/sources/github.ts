@@ -5,7 +5,8 @@ import type { Ctx, TaskRunner } from './types';
 
 const API = 'https://api.github.com';
 const PER_PAGE = 50;
-const README_LIMIT = 64 * 1024; // keeps an inlined backfill statement under D1's 100 KB query limit
+const README_LIMIT_BYTES = 64 * 1024; // keeps an inlined backfill statement under D1's 100 KB query limit
+const README_PRIORITY = 80; // after every daily search task, so a README backlog never starves the other sources
 const DEFAULT_PAGES = 2;
 const STARS_BATCH = 100;
 
@@ -76,7 +77,7 @@ async function ghJson<T>(ctx: Ctx, path: string, init?: { accept?: string; metho
 async function knownRepos(ctx: Ctx, ids: string[]): Promise<Map<string, string | null>> {
   const known = new Map<string, string | null>();
   if (ids.length === 0) return known;
-  if (!ctx.budget.take(1)) throw new BudgetExhausted();
+  ctx.budget.countD1();
   const marks = ids.map(() => '?').join(',');
   const { results } = await ctx.db
     .prepare(`SELECT external_id, updated_at FROM items WHERE source = 'github' AND external_id IN (${marks})`)
@@ -87,17 +88,26 @@ async function knownRepos(ctx: Ctx, ids: string[]): Promise<Map<string, string |
 }
 
 // Upsert repos and queue a README fetch for every repo that is new or has been pushed since we last saw it.
+// A repo whose pushed_at is unchanged only gets its metrics refreshed: no raw/body rewrite (CPU time on the
+// free plan is 10 ms per cron run) and no README re-fetch.
 async function ingestRepos(ctx: Ctx, repos: GhRepo[]): Promise<void> {
   const items = repos.map(repoToItem);
   const known = await knownRepos(ctx, items.map((i) => i.externalId));
   const fetchedAt = ctx.now.toISOString();
   for (const item of items) {
-    upsertItem(ctx.sink, item, fetchedAt);
-    const seen = known.has(item.externalId);
-    if (!seen || known.get(item.externalId) !== item.updatedAt) {
-      enqueue(ctx.sink, 'gh_readme', { full_name: item.title }, 25, undefined, item.externalId);
+    if (known.has(item.externalId) && known.get(item.externalId) === item.updatedAt) {
+      ctx.sink.exec("UPDATE items SET metrics = ?, fetched_at = ? WHERE source = 'github' AND external_id = ?", [JSON.stringify(item.metrics), fetchedAt, item.externalId]);
+      continue;
     }
+    upsertItem(ctx.sink, item, fetchedAt);
+    enqueue(ctx.sink, 'gh_readme', { full_name: item.title }, README_PRIORITY, undefined, item.externalId);
   }
+}
+
+function truncateUtf8(s: string, maxBytes: number): string {
+  const bytes = new TextEncoder().encode(s);
+  if (bytes.length <= maxBytes) return s;
+  return new TextDecoder().decode(bytes.subarray(0, maxBytes)).replace(/\uFFFD$/, '');
 }
 
 const gh_search: TaskRunner = async (task, ctx) => {
@@ -138,7 +148,7 @@ const gh_readme: TaskRunner = async (task, ctx) => {
   const res = await ghFetch(ctx, `/repos/${fullName}/readme`, { accept: 'application/vnd.github.raw+json' });
   if (res.status === 404) return;
   if (!res.ok) throw new Error(`github ${res.status} on readme ${fullName}`);
-  const body = (await res.text()).slice(0, README_LIMIT);
+  const body = truncateUtf8(await res.text(), README_LIMIT_BYTES);
   ctx.sink.exec("UPDATE items SET body = ?, fetched_at = ? WHERE source = 'github' AND external_id = ?", [body, ctx.now.toISOString(), fullName.toLowerCase()]);
 };
 
@@ -147,7 +157,7 @@ type StarsNode = { nameWithOwner: string; stargazerCount: number; forkCount: num
 // One GraphQL request refreshes stars/forks for up to 100 repos; the next slice is queued as a new task.
 const gh_stars_batch: TaskRunner = async (task, ctx) => {
   const offset = Number(task.payload.offset ?? 0);
-  if (!ctx.budget.take(1)) throw new BudgetExhausted();
+  ctx.budget.countD1();
   const { results } = await ctx.db
     .prepare("SELECT external_id FROM items WHERE source = 'github' ORDER BY id LIMIT ? OFFSET ?")
     .bind(STARS_BATCH, offset)

@@ -20,6 +20,7 @@ export interface RunResult {
   ran: number;
   skipped: number;
   budgetUsed: number;
+  d1Calls: number;
 }
 
 // One cron invocation: plant today's tasks if not done yet, run as many as the budget allows, then bookkeeping.
@@ -45,7 +46,9 @@ export async function runScheduled(env: Env, now: Date): Promise<RunResult> {
   let linked = 0;
   if (now.getUTCHours() === LINK_HOUR_UTC) linked = await linkProjects(env.DB, sink);
 
-  setSyncState(sink, 'cron:last', JSON.stringify({ at: now.toISOString(), seeded, ran, skipped, linked, budgetUsed: budget.used }), true);
+  const summary = { at: now.toISOString(), seeded, ran, skipped, linked, budgetUsed: budget.used, d1Calls: budget.d1Calls };
+  setSyncState(sink, 'cron:last', JSON.stringify(summary), true);
   await sink.flush();
-  return { seeded, ran, skipped, budgetUsed: budget.used };
+  console.log('cron run', JSON.stringify(summary));
+  return { seeded, ran, skipped, budgetUsed: budget.used, d1Calls: budget.d1Calls };
 }

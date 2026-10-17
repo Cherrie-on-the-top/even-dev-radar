@@ -51,7 +51,7 @@ export async function getToken(ctx: Ctx, force = false): Promise<string> {
   if (!force) {
     const memo = ctx.cache.get(TOKEN_KEY) as string | undefined;
     if (memo) return memo;
-    if (!ctx.budget.take(1)) throw new BudgetExhausted();
+    ctx.budget.countD1();
     const cached = await getSyncState(ctx.db, TOKEN_KEY);
     if (cached) {
       const { access_token, expires_at } = JSON.parse(cached) as { access_token: string; expires_at: number };
@@ -98,7 +98,7 @@ async function redditGet<T>(ctx: Ctx, path: string): Promise<T> {
 
 async function knownPosts(ctx: Ctx, names: string[]): Promise<Set<string>> {
   if (names.length === 0) return new Set();
-  if (!ctx.budget.take(1)) throw new BudgetExhausted();
+  ctx.budget.countD1();
   const marks = names.map(() => '?').join(',');
   const { results } = await ctx.db
     .prepare(`SELECT external_id FROM items WHERE source = 'reddit' AND external_id IN (${marks})`)
@@ -140,7 +140,7 @@ const reddit_search: TaskRunner = async (task, ctx) => {
   const sub = String(task.payload.sub);
   const q = String(task.payload.q);
   const key = `reddit:search:${sub}`;
-  if (!ctx.budget.take(1)) throw new BudgetExhausted();
+  ctx.budget.countD1();
   const cursor = await getSyncState(ctx.db, key);
   const since = cursor ? Date.parse(cursor) / 1000 : 0;
   const listing = await redditGet<Listing>(ctx, `/r/${sub}/search?q=${encodeURIComponent(q)}&restrict_sr=1&sort=new&limit=50`);
@@ -154,7 +154,7 @@ const reddit_search: TaskRunner = async (task, ctx) => {
 const reddit_refresh: TaskRunner = async (task, ctx) => {
   const offset = Number(task.payload.offset ?? 0);
   const since = new Date(ctx.now.getTime() - REFRESH_WINDOW_DAYS * 86_400_000).toISOString();
-  if (!ctx.budget.take(1)) throw new BudgetExhausted();
+  ctx.budget.countD1();
   const { results } = await ctx.db
     .prepare("SELECT external_id FROM items WHERE source = 'reddit' AND created_at >= ? ORDER BY created_at DESC LIMIT ? OFFSET ?")
     .bind(since, REFRESH_BATCH, offset)

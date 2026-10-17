@@ -19,6 +19,16 @@ describe('sqlFileSink', () => {
     expect(row).toEqual({ value: '3', last_error: '50%' });
   });
 
+  it('routes a statement over the byte limit to onOversize instead of the file', () => {
+    const lines: string[] = [];
+    const oversize: string[] = [];
+    const sink = sqlFileSink((l) => lines.push(l), { maxBytes: 1000, onOversize: (l) => oversize.push(l) });
+    sink.exec('INSERT INTO t (a) VALUES (?)', ['x'.repeat(2000)]);
+    sink.exec('INSERT INTO t (a) VALUES (?)', ['small']);
+    expect(lines).toEqual(["INSERT INTO t (a) VALUES ('small');"]);
+    expect(oversize).toHaveLength(1);
+  });
+
   it('refuses a question mark inside a string literal of the template', () => {
     const sink = sqlFileSink(() => {});
     expect(() => sink.exec("INSERT INTO t (a) VALUES ('?')", [])).toThrow(/placeholder/);

@@ -77,13 +77,14 @@ describe('sync_state', () => {
 });
 
 describe('d1Sink', () => {
-  it('flush costs one budget unit and is a no-op when empty', async () => {
+  it('flush counts one D1 call, never external budget, and is a no-op when empty', async () => {
     const budget = new Budget(3);
     const sink = d1Sink(env.DB, budget);
     await sink.flush();
-    expect(budget.used).toBe(0);
+    expect(budget.d1Calls).toBe(0);
     setSyncState(sink, 'k', 'v', true);
     await sink.flush();
-    expect(budget.used).toBe(1);
+    expect(budget.d1Calls).toBe(1);
+    expect(budget.used).toBe(0);
   });
 });

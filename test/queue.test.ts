@@ -21,6 +21,13 @@ describe('Budget', () => {
 });
 
 describe('seedDaily', () => {
+  it('does not plant a second copy of a fixed task that is still open', async () => {
+    const sink = d1Sink(env.DB, new Budget(50));
+    await seedDaily(env.DB, sink, '2026-10-14', 3);
+    await seedDaily(env.DB, sink, '2026-10-15', 4);
+    expect(await count()).toBe(22);
+  });
+
   it('seeds once per day', async () => {
     const sink = d1Sink(env.DB, new Budget(50));
     expect(await seedDaily(env.DB, sink, '2026-10-14', 3)).toBe(true);
@@ -37,11 +44,21 @@ describe('seedDaily', () => {
     expect(await count("kind = 'gh_stars_batch'")).toBe(0);
     await seedDaily(env.DB, sink, '2026-10-18', 0);
     expect(await count("kind = 'gh_stars_batch'")).toBe(1);
-    expect(await count("kind = 'gh_search'")).toBe(16);
+    expect(await count("kind = 'gh_search'")).toBe(10); // Monday's tasks are still open, so Sunday adds none
   });
 });
 
 describe('enqueue', () => {
+  it('lets a new task in once the open one has used up its attempts', async () => {
+    const sink = d1Sink(env.DB, new Budget(50));
+    enqueue(sink, 'gh_repo', { full: 'a/b' }, 20, undefined, 'a/b');
+    await sink.flush();
+    await env.DB.prepare('UPDATE fetch_queue SET attempts = 3').run();
+    enqueue(sink, 'gh_repo', { full: 'a/b' }, 20, undefined, 'a/b');
+    await sink.flush();
+    expect(await count()).toBe(2);
+  });
+
   it('does not duplicate an open task with the same kind and dedupeKey', async () => {
     const sink = d1Sink(env.DB, new Budget(50));
     enqueue(sink, 'gh_repo', { full: 'a/b' }, 20, undefined, 'a/b');
@@ -53,8 +70,19 @@ describe('enqueue', () => {
 });
 
 describe('drain', () => {
+  it('does not spend external budget on its own D1 reads', async () => {
+    const budget = new Budget(10);
+    const sink = d1Sink(env.DB, budget);
+    enqueue(sink, 'x', {}, 1);
+    await sink.flush();
+    budget.reset();
+    await drain(env.DB, sink, budget, async () => {});
+    expect(budget.used).toBe(0);
+    expect(budget.d1Calls).toBeGreaterThan(0);
+  });
+
   it('stops when fewer than 3 budget units remain', async () => {
-    const budget = new Budget(4);
+    const budget = new Budget(3);
     const sink = d1Sink(env.DB, budget);
     for (const i of [1, 2, 3]) enqueue(sink, 'x', { i }, i);
     await sink.flush();

@@ -45,7 +45,7 @@ export async function hitToItem(h: HnHit): Promise<ItemInput> {
 const hn_search: TaskRunner = async (task, ctx) => {
   const q = String(task.payload.q);
   const key = `hn:${q}`;
-  if (!ctx.budget.take(1)) throw new BudgetExhausted();
+  ctx.budget.countD1();
   const cursor = await getSyncState(ctx.db, key);
   const filters = cursor ? `&numericFilters=${encodeURIComponent(`created_at_i>${cursor}`)}` : '';
   if (!ctx.budget.take(1)) throw new BudgetExhausted();

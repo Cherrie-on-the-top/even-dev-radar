@@ -21,7 +21,7 @@ export class BudgetExhausted extends Error {
   }
 }
 
-// A task with dedupeKey is skipped when an open task of the same kind already carries that key.
+// A task with dedupeKey is skipped when an open task of the same kind (one that can still run) already carries that key.
 export function enqueue(sink: Sink, kind: string, payload: Record<string, unknown>, priority: number, notBefore?: string, dedupeKey?: string): void {
   const body = JSON.stringify(dedupeKey === undefined ? payload : { ...payload, dedupeKey });
   if (dedupeKey === undefined) {
@@ -32,7 +32,7 @@ export function enqueue(sink: Sink, kind: string, payload: Record<string, unknow
     `INSERT INTO fetch_queue (kind, payload, priority, not_before, created_at)
      SELECT ?, ?, ?, ?, ?
      WHERE NOT EXISTS (
-       SELECT 1 FROM fetch_queue WHERE kind = ? AND done_at IS NULL AND json_extract(payload, '$.dedupeKey') = ?
+       SELECT 1 FROM fetch_queue WHERE kind = ? AND done_at IS NULL AND attempts < 3 AND json_extract(payload, '$.dedupeKey') = ?
      )`,
     [kind, body, priority, notBefore ?? null, now(), kind, dedupeKey],
   );
@@ -43,23 +43,25 @@ export async function seedDaily(db: D1Database, sink: Sink, date: string, weekda
   const key = `seed:${date}`;
   if ((await getSyncState(db, key)) !== null) return false;
 
-  for (const q of MAIN_KEYWORDS) enqueue(sink, 'gh_search', { q }, 10);
-  if (weekday === 1) for (const q of WEEKLY_KEYWORDS) enqueue(sink, 'gh_search', { q }, 10);
-  enqueue(sink, 'reddit_new', { sub: REDDIT_HOME }, 15);
-  enqueue(sink, 'gh_code_search', { q: CODE_SEARCH_QUERY }, 20);
-  if (weekday === 0) enqueue(sink, 'gh_stars_batch', {}, 30);
-  for (const q of MAIN_KEYWORDS) enqueue(sink, 'npm_search', { q }, 40);
-  for (const sub of REDDIT_SUBS) enqueue(sink, 'reddit_search', { sub, q: REDDIT_QUERY }, 45);
-  for (const q of HN_QUERIES) enqueue(sink, 'hn_search', { q }, 50);
-  enqueue(sink, 'reddit_refresh', {}, 60);
-  enqueue(sink, 'discord_count', {}, 70);
+  // Each fixed task is deduped on its own payload: a day the queue did not finish must not double the backlog.
+  const plant = (kind: string, payload: Record<string, unknown>, priority: number) => enqueue(sink, kind, payload, priority, undefined, JSON.stringify(payload));
+  for (const q of MAIN_KEYWORDS) plant('gh_search', { q }, 10);
+  if (weekday === 1) for (const q of WEEKLY_KEYWORDS) plant('gh_search', { q }, 10);
+  plant('reddit_new', { sub: REDDIT_HOME }, 15);
+  plant('gh_code_search', { q: CODE_SEARCH_QUERY }, 20);
+  if (weekday === 0) plant('gh_stars_batch', {}, 30);
+  for (const q of MAIN_KEYWORDS) plant('npm_search', { q }, 40);
+  for (const sub of REDDIT_SUBS) plant('reddit_search', { sub, q: REDDIT_QUERY }, 45);
+  for (const q of HN_QUERIES) plant('hn_search', { q }, 50);
+  plant('reddit_refresh', {}, 60);
+  plant('discord_count', {}, 70);
   setSyncState(sink, key, date, true);
   await sink.flush();
   return true;
 }
 
 const MAX_ATTEMPTS = 3;
-// Each task needs its own request, a possible follow-up write, and the final flush.
+// A task may need up to three external requests (Reddit: token, request, one retry after 401).
 const RESERVE = 3;
 
 type QueueRow = { id: number; kind: string; payload: string; priority: number };
@@ -71,7 +73,7 @@ export async function drain(
   budget: Budget,
   runner: (task: Task, budget: Budget) => Promise<void>,
 ): Promise<{ ran: number; skipped: number }> {
-  budget.take(1);
+  budget.countD1();
   const { results } = await db
     .prepare(
       `SELECT id, kind, payload, priority FROM fetch_queue
