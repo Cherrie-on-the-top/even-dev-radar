@@ -12,7 +12,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function ctx(now = '2026-10-17T09:00:00Z'): Ctx {
   const budget = new Budget(40);
-  return { env, db: env.DB, sink: d1Sink(env.DB, budget), budget, now: new Date(now) };
+  return { env, db: env.DB, sink: d1Sink(env.DB, budget), budget, cache: new Map(), now: new Date(now) };
 }
 const task = (kind: string, payload: Record<string, unknown>) => ({ id: 1, kind, payload, priority: 0 });
 const pkg = (name: string, description = '', keywords: string[] = []) => ({ package: { name, description, keywords, date: '2026-01-01T00:00:00Z', links: {} } });

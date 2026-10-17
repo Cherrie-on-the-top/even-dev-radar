@@ -8,6 +8,8 @@ export interface Ctx {
   db: D1Database;
   sink: Sink;
   budget: Budget;
+  // Per-run memo (e.g. the Reddit token) so one invocation never re-reads D1 for the same key.
+  cache: Map<string, unknown>;
   now: Date;
 }
 

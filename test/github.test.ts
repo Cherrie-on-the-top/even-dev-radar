@@ -16,7 +16,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function ctx(limit = 40): Ctx {
   const budget = new Budget(limit);
-  return { env, db: env.DB, sink: d1Sink(env.DB, budget), budget, now: new Date('2026-10-17T09:00:00Z') };
+  return { env, db: env.DB, sink: d1Sink(env.DB, budget), budget, cache: new Map(), now: new Date('2026-10-17T09:00:00Z') };
 }
 const GH = 'https://api.github.com';
 const task = (kind: string, payload: Record<string, unknown>) => ({ id: 1, kind, payload, priority: 0 });
