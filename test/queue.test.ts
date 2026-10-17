@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { Budget } from '../src/worker/budget';
-import { drain, enqueue, seedDaily, type Task } from '../src/worker/queue';
+import { BudgetExhausted, drain, enqueue, RateLimitError, seedDaily, type Task } from '../src/worker/queue';
 import { d1Sink } from '../src/worker/sink';
 
 async function count(where = '1=1'): Promise<number> {
@@ -80,6 +80,32 @@ describe('drain', () => {
     });
     const row = await env.DB.prepare('SELECT attempts, done_at, last_error FROM fetch_queue').first<{ attempts: number; done_at: string | null; last_error: string }>();
     expect(row).toEqual({ attempts: 1, done_at: null, last_error: 'kaboom' });
+  });
+
+  it('defers a rate-limited task to the reset time', async () => {
+    const budget = new Budget(50);
+    const sink = d1Sink(env.DB, budget);
+    enqueue(sink, 'x', {}, 1);
+    await sink.flush();
+    await drain(env.DB, sink, budget, async () => {
+      throw new RateLimitError('github rate limit', '2999-01-01T00:00:00Z');
+    });
+    const row = await env.DB.prepare('SELECT attempts, not_before FROM fetch_queue').first<{ attempts: number; not_before: string }>();
+    expect(row).toEqual({ attempts: 1, not_before: '2999-01-01T00:00:00Z' });
+  });
+
+  it('stops without counting an attempt when the budget is exhausted', async () => {
+    const budget = new Budget(50);
+    const sink = d1Sink(env.DB, budget);
+    enqueue(sink, 'x', {}, 1);
+    enqueue(sink, 'x', {}, 2);
+    await sink.flush();
+    const r = await drain(env.DB, sink, budget, async () => {
+      throw new BudgetExhausted();
+    });
+    expect(r).toEqual({ ran: 0, skipped: 2 });
+    const row = await env.DB.prepare('SELECT attempts FROM fetch_queue WHERE priority = 1').first<{ attempts: number }>();
+    expect(row?.attempts).toBe(0);
   });
 
   it('skips tasks whose not_before is in the future', async () => {

@@ -1,17 +1,25 @@
 import type { Budget } from './budget';
 import { getSyncState, now, setSyncState } from './db';
+import { CODE_SEARCH_QUERY, HN_QUERIES, MAIN_KEYWORDS, REDDIT_HOME, REDDIT_QUERY, REDDIT_SUBS, WEEKLY_KEYWORDS } from './keywords';
 import type { Sink } from './sink';
 
 export type Task = { id: number; kind: string; payload: Record<string, unknown>; priority: number };
 
-// Search terms. MAIN runs daily; WEEKLY only on Monday (lower-yield terms).
-export const MAIN_KEYWORDS = ['"even realities"', '"even g2"', 'evenhub', '"even hub"', '@evenrealities', 'even_hub_sdk'];
-export const WEEKLY_KEYWORDS = ['"even g1"', '"even r1"', '"even terminal"', '.ehpk'];
-export const REDDIT_HOME = 'EvenRealities';
-export const REDDIT_SUBS = ['smartglasses', 'augmentedreality', 'ClaudeAI', 'LocalLLaMA'];
-export const REDDIT_QUERY = '"even g2" OR "even realities"';
-export const HN_QUERIES = ['"even realities"', '"even g2"'];
-export const CODE_SEARCH_QUERY = '"@evenrealities/even_hub_sdk" extension:ts extension:js extension:tsx extension:jsx';
+// Thrown by a runner when the upstream API asked us to wait: drain sets not_before to that time.
+export class RateLimitError extends Error {
+  constructor(message: string, readonly notBefore: string) {
+    super(message);
+    this.name = 'RateLimitError';
+  }
+}
+
+// Thrown by a runner when the per-run subrequest budget is gone: drain stops without counting an attempt.
+export class BudgetExhausted extends Error {
+  constructor() {
+    super('subrequest budget exhausted');
+    this.name = 'BudgetExhausted';
+  }
+}
 
 // A task with dedupeKey is skipped when an open task of the same kind already carries that key.
 export function enqueue(sink: Sink, kind: string, payload: Record<string, unknown>, priority: number, notBefore?: string, dedupeKey?: string): void {
@@ -75,8 +83,9 @@ export async function drain(
 
   let ran = 0;
   let skipped = 0;
+  let stopped = false;
   for (const row of results) {
-    if (budget.left < RESERVE) {
+    if (stopped || budget.left < RESERVE) {
       skipped++;
       continue;
     }
@@ -86,8 +95,15 @@ export async function drain(
       sink.exec('UPDATE fetch_queue SET done_at = ?, last_error = NULL WHERE id = ?', [now(), task.id]);
       ran++;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      sink.exec('UPDATE fetch_queue SET attempts = attempts + 1, last_error = ? WHERE id = ?', [msg.slice(0, 500), task.id]);
+      const msg = (e instanceof Error ? e.message : String(e)).slice(0, 500);
+      if (e instanceof BudgetExhausted) {
+        sink.exec('UPDATE fetch_queue SET last_error = ? WHERE id = ?', [msg, task.id]);
+        stopped = true;
+        skipped++;
+        continue;
+      }
+      const notBefore = e instanceof RateLimitError ? e.notBefore : null;
+      sink.exec('UPDATE fetch_queue SET attempts = attempts + 1, last_error = ?, not_before = COALESCE(?, not_before) WHERE id = ?', [msg, notBefore, task.id]);
     }
   }
   await sink.flush();
