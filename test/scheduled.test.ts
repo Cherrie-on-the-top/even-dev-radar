@@ -44,6 +44,9 @@ describe('runScheduled', () => {
     expect(first.ran + second.ran).toBe(22);
 
     expect(await getSyncState(env.DB, 'cron:last')).not.toBeNull();
+    const { results } = await env.DB.prepare("SELECT key, last_ok, last_error FROM sync_state WHERE key LIKE 'source:%' ORDER BY key").all<{ key: string; last_ok: string | null; last_error: string | null }>();
+    expect(results.map((r) => r.key)).toEqual(['source:discord', 'source:github', 'source:hn', 'source:npm', 'source:reddit']);
+    expect(results.every((r) => r.last_ok !== null && r.last_error === null)).toBe(true);
     const failed = await env.DB.prepare('SELECT COUNT(*) AS n FROM fetch_queue WHERE attempts > 0').first<{ n: number }>();
     expect(failed?.n).toBe(0);
   });
@@ -56,6 +59,16 @@ describe('runScheduled', () => {
     const row = await env.DB.prepare("SELECT attempts, last_error FROM fetch_queue WHERE kind = 'nope'").first<{ attempts: number; last_error: string }>();
     expect(row?.attempts).toBe(1);
     expect(row?.last_error).toMatch(/no runner/);
+  });
+
+  it('records a source failure in sync_state', async () => {
+    mockFetch([{ url: (u) => u.startsWith('https://discord.com/'), status: 500, body: {} }]);
+    await env.DB.prepare("INSERT INTO sync_state (key, value, updated_at) VALUES ('seed:2026-10-17', '1', 'x')").run();
+    await env.DB.prepare("INSERT INTO fetch_queue (kind, payload, priority, created_at) VALUES ('discord_count', '{}', 1, 'x')").run();
+    await runScheduled(env, new Date('2026-10-17T09:00:00Z'));
+    const row = await env.DB.prepare("SELECT last_ok, last_error FROM sync_state WHERE key = 'source:discord'").first<{ last_ok: string | null; last_error: string }>();
+    expect(row?.last_ok).toBeNull();
+    expect(row?.last_error).toMatch(/discord 500/);
   });
 
   it('links projects on the last run of the day', async () => {

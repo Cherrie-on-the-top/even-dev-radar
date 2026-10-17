@@ -2,12 +2,18 @@ import { Budget } from './budget';
 import { setSyncState } from './db';
 import type { Env } from './env';
 import { linkProjects } from './projects';
-import { drain, seedDaily } from './queue';
+import { BudgetExhausted, drain, seedDaily } from './queue';
 import { d1Sink } from './sink';
 import { runners } from './sources';
 import type { Ctx } from './sources/types';
 
 const LINK_HOUR_UTC = 10; // the fifth and last cron of the day
+
+// Task kinds are prefixed by their source: gh_* → github, npm_*, reddit_*, hn_*, discord_*.
+export function sourceOf(kind: string): string {
+  const prefix = kind.split('_')[0];
+  return prefix === 'gh' ? 'github' : prefix;
+}
 
 export interface RunResult {
   seeded: boolean;
@@ -26,7 +32,14 @@ export async function runScheduled(env: Env, now: Date): Promise<RunResult> {
   const { ran, skipped } = await drain(env.DB, sink, budget, async (task) => {
     const run = runners[task.kind];
     if (!run) throw new Error(`no runner for task kind ${task.kind}`);
-    await run(task, ctx);
+    const key = `source:${sourceOf(task.kind)}`;
+    try {
+      await run(task, ctx);
+      setSyncState(sink, key, null, true);
+    } catch (e) {
+      if (!(e instanceof BudgetExhausted)) setSyncState(sink, key, null, false, e instanceof Error ? e.message : String(e));
+      throw e;
+    }
   });
 
   let linked = 0;
