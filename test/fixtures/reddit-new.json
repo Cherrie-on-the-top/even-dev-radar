@@ -1,0 +1,66 @@
+{
+ "kind": "Listing",
+ "data": {
+  "after": "t3_1x80q58",
+  "dist": 3,
+  "children": [
+   {
+    "kind": "t3",
+    "data": {
+     "id": "1x8g9yz",
+     "name": "t3_1x8g9yz",
+     "title": "Will G2 work the way I want them to?",
+     "selftext": "Hello, Ive been looking into different smart glasses to purchase and the G2 seems to be closest to what Im looking for, but I want to make sure before I purchase as I've gotten burned by \"Smart\" products in the past.\n\n  \nI work in a laboratory conducting quality assurance tests and many of them are timed test (20 minutes of exposure to chemicals, or 4 hours of exposure inside a environmental control chamber, things like that). Seemingly I'm not able to browse the Even Hub Marketplace without pairing a set of glasses to find if there is a timer app that's suitable for my needs. \n\nI'm wondering if theirs a timer app that lets me use a quick voice command to set multiple timers. Some days I need 5 or 6 timers going on at the same time. The person in my job before me used an Apple watch to do this and it worked well for him, but I have an android based phone and the android based smart watches ive tried are terrible at this. I either can only have 1 timer going at a time, or the voice command just brings up the timer app on the watch and I have to swipe the time i need in manually and press start on the touch screen. \n\nI just want the ability to say a quick voice command to set a timer and it goes. With the ability to set another separate timer and have that one go. Currently im just using the stock Clock app on my phone with a big list of timers that I use most commonly (5m, 10m, 15m, 30m, 45m, 1H, 4H, 8H, 24H)\n\nThe timer would be my number 1 most frequently used feature and main use case for the glasses. The other features seem really neat and id get some use out of them \n\nI work in primarily Spanish speaking town in the US and sometimes have international teams meetings with people in Vietnam so the translate feature is very attractive to me. (Hoping Vietnamese translation gets added soon) I saw MemoMind has Vietnamese supported but the company is a bit new and I'm a little weary of them getting shut down due EvenRealities/MemoMind lawsuit",
+     "permalink": "/r/EvenRealities/comments/1x8g9yz/will_g2_work_the_way_i_want_them_to/",
+     "author": "Garonga",
+     "created_utc": 1792258774.0,
+     "score": 0,
+     "num_comments": 0,
+     "upvote_ratio": 0.5,
+     "link_flair_text": null,
+     "subreddit": "EvenRealities",
+     "url": "https://www.reddit.com/r/EvenRealities/comments/1x8g9yz/will_g2_work_the_way_i_want_them_to/",
+     "is_self": true
+    }
+   },
+   {
+    "kind": "t3",
+    "data": {
+     "id": "1x83ko4",
+     "name": "t3_1x83ko4",
+     "title": "DAILY Discount code Exchange Center",
+     "selftext": "Please leave a message if you have a code you would be willing to donate. Reply to the code owner if you're interested. Doner, please mark your code as used or donated after releasing your code.\n\n\n\nAs an effort to reduce spam asking for codes or supplying codes please do not post your code in the regular thread, if you continue to do so you will have your post removed and banned. This is the Daily megathread that is pinned for this purpose, a new post will be pinned daily, since the codes only last for 24 hours.",
+     "permalink": "/r/EvenRealities/comments/1x83ko4/daily_discount_code_exchange_center/",
+     "author": "AutoModerator",
+     "created_utc": 1792220429.0,
+     "score": 1,
+     "num_comments": 0,
+     "upvote_ratio": 1.0,
+     "link_flair_text": null,
+     "subreddit": "EvenRealities",
+     "url": "https://www.reddit.com/r/EvenRealities/comments/1x83ko4/daily_discount_code_exchange_center/",
+     "is_self": true
+    }
+   },
+   {
+    "kind": "t3",
+    "data": {
+     "id": "1x80q58",
+     "name": "t3_1x80q58",
+     "title": "I made a MacOS \"version\" of Even Realites' Conversate Feature",
+     "selftext": "Thank you for the support on my last post about the ai second brain plugin I built for the G2! I use my Even a lot for giving me suggestions to say in meetings, especially since I'm ADHD.\n\nI always forgot to say important things in meetings, stumbled, and made worse first impressions that I could have - despite the value I could have offered based on my experiences.\n\nHowever, some of you commented that you didn't have the G2, so I thought I'd make a desktop version you can use on your computer.\n\nIt's a smart conversate that hears your meetings and gives suggestions to handle their objections. \n\nHere's my original AI Second Brain post: [https://www.reddit.com/r/EvenRealities/s/MDGDVtycKn](https://www.reddit.com/r/EvenRealities/s/MDGDVtycKn)\n\nIt's targeted specifically for sales in this demo above to help me handle potential customers (\\*cough cough\\*, is she a real one?), but you can customize per your meetings.\n\n**How does this relate to G2?**\n\nIt's connected to your glasses as well! The notes from your G2 sync into this tool as well, to help you on your computer or in-person.\n\nIt's not exactly a G2 Plugin, but it also connects to your smart glasses! So this way you can bring the notes from your smart glasses onto your Mac computer as well.\n\n**How is it similar to conversate?**\n\nThe main thing I wanted was smart insights based on my notes + memories. Basically personalized to my work, so I can get those during meetings and succeed in them.\n\nApps like Plaud or Pocket (hardware ai note-takers) just gave summaries afterwards which... I mean I don't need a summary for a customer I lost.\n\nThis is a live meeting assistant that also can do web searches & dig your memories to give smart suggestions.\n\nIn the video, this \"potential customer\" had already mentioned a two week pilot last time, but I had forgotten. However, the tool reminded me.\n\nThey also had sharp objections, and I would have stumbled, been unconfident and unconvincing  and lost them. Or, said something that was not the best way to handle it.\n\n  \n**Use this or Even G2 Conversate?**\n\nHonestly I'm not a prescribed glasses wearer, so I can't wear the G2 all the time comfortably. I just don't have the habit of having something on my nose, so this helps for my remote meetings.\n\nI had a business meeting today, so of course I found the G2 really useful.\n\n**So if you don't have a G2 Yet**\n\nIf you are thinking of getting smart glasses but want to get a better picture before pulling the plug on a $700 glasses, this could be a way for you to feel it out\n\nI can give it to you for free, just comment below.\n\nAnd if you want my thoughts on using this vs G2 for when I'm working on my computer, happy to share more too",
+     "permalink": "/r/EvenRealities/comments/1x80q58/i_made_a_macos_version_of_even_realites/",
+     "author": "Economy-Profile-3091",
+     "created_utc": 1792210306.0,
+     "score": 11,
+     "num_comments": 20,
+     "upvote_ratio": 0.82,
+     "link_flair_text": null,
+     "subreddit": "EvenRealities",
+     "url": "https://v.redd.it/0lowl8k86yvh1",
+     "is_self": false
+    }
+   }
+  ]
+ }
+}

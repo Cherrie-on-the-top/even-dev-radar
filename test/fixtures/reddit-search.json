@@ -1,0 +1,47 @@
+{
+ "kind": "Listing",
+ "data": {
+  "after": "t3_1x8buo3",
+  "dist": 2,
+  "children": [
+   {
+    "kind": "t3",
+    "data": {
+     "id": "1x8ftzl",
+     "name": "t3_1x8ftzl",
+     "title": "AI glasses as travel guides? Cheaper in China, but bugs slow adoption",
+     "selftext": "Affordable AI glasses can translate languages, identify landmarks and provide travel tips, but limitations remain, analysts say",
+     "permalink": "/r/SmartGlasses/comments/1x8ftzl/ai_glasses_as_travel_guides_cheaper_in_china_but/",
+     "author": "AR_MR_XR",
+     "created_utc": 1792257661.0,
+     "score": 1,
+     "num_comments": 0,
+     "upvote_ratio": 1.0,
+     "link_flair_text": "News",
+     "subreddit": "SmartGlasses",
+     "url": "https://www.scmp.com/economy/china-economy/article/3370754/ai-glasses-travel-guides-cheaper-china-technical-hitches-slow-adoption?module=perpetual_scroll_0&pgtype=article",
+     "is_self": false
+    }
+   },
+   {
+    "kind": "t3",
+    "data": {
+     "id": "1x8buo3",
+     "name": "t3_1x8buo3",
+     "title": "Anyone use Memomind One for work?",
+     "selftext": "Hi all,\n\nBeen thinking lately that going with a pair of smart glasses would be perfect for my line of work. I am an account manager for a tech company. I have a fair number of Teams meetings, in person meetings, and just random interactions throughout the day. Many times there will be action items out of these meetings/interactions or just things I will need to recall later on. Just having the ability to stay engaged without thinking about taking notes is something that really interest me about smart glasses in general.\n\nAnother thing that would be great is the translation feature. My wife is Thai and her family is Thai. So whenever I am around them it's just a lot of me nodding my head pretending like I understand what is going on. So the possibility of live translation with Thai would be huge for me as well.\n\nHas anyone with these glasses had any experience with the above use cases? How helpful are they? Are there other work related use cases I haven't thought of?\n\nI was also considering the Even Realities G2 because of the open source nature of the product, but the price is a bit harder to swallow with them and I like the idea of having audio with the Memominds.",
+     "permalink": "/r/SmartGlasses/comments/1x8buo3/anyone_use_memomind_one_for_work/",
+     "author": "Xkwizito",
+     "created_utc": 1792247917.0,
+     "score": 0,
+     "num_comments": 2,
+     "upvote_ratio": 0.5,
+     "link_flair_text": "MemoMind",
+     "subreddit": "SmartGlasses",
+     "url": "https://www.reddit.com/r/SmartGlasses/comments/1x8buo3/anyone_use_memomind_one_for_work/",
+     "is_self": true
+    }
+   }
+  ]
+ }
+}
