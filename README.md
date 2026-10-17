@@ -38,7 +38,7 @@ bun run ship        # 部署到 glasses.haoli-agi.com（对外动作，先问用
 | 名称 | 用途 |
 |---|---|
 | `GITHUB_TOKEN` | 只读 PAT：搜索、README、GraphQL star 批量 |
-| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | Reddit script 型应用，client_credentials 换 token |
+| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | Reddit script 型应用，client_credentials 换 token。可后补：缺它时 Reddit 任务失败三次后停住，其他源不受影响，`/api/health` 的 `reddit.last_error` 会显示原因 |
 
 HN、npm、Discord 不需要凭据。
 
@@ -49,7 +49,7 @@ HN、npm、Discord 不需要凭据。
 1. `./node_modules/.bin/wrangler d1 create even-dev-radar`，把 `database_id` 填进 `wrangler.jsonc`。
 2. `./node_modules/.bin/wrangler d1 migrations apply even-dev-radar --remote`。
 3. 本机跑存量补齐（下一节），逐个文件 `wrangler d1 execute --remote --file` 灌进去。
-4. 三个 `wrangler secret put`。
+4. `wrangler secret put GITHUB_TOKEN`；Reddit 两个有了再放，放完不用重新部署。
 5. `bun run ship`。
 6. `curl https://glasses.haoli-agi.com/api/health`：各源 `last_ok` 非空。
 
