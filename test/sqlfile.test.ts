@@ -19,6 +19,13 @@ describe('sqlFileSink', () => {
     expect(row).toEqual({ value: '3', last_error: '50%' });
   });
 
+  it('drops NUL characters, which the D1 file import cannot parse', () => {
+    const lines: string[] = [];
+    const sink = sqlFileSink((l) => lines.push(l));
+    sink.exec('INSERT INTO t (a) VALUES (?)', ['a\0b\u0000c']);
+    expect(lines).toEqual(["INSERT INTO t (a) VALUES ('abc');"]);
+  });
+
   it('routes a statement over the byte limit to onOversize instead of the file', () => {
     const lines: string[] = [];
     const oversize: string[] = [];

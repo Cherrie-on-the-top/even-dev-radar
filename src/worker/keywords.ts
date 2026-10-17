@@ -1,5 +1,6 @@
 // Search terms. MAIN runs daily; WEEKLY only on Monday (lower-yield terms).
-export const MAIN_KEYWORDS = ['"even realities"', '"even g2"', 'evenhub', '"even hub"', '@evenrealities', 'even_hub_sdk'];
+// A bare @name is a user qualifier for GitHub search (422), so it stays quoted.
+export const MAIN_KEYWORDS = ['"even realities"', '"even g2"', 'evenhub', '"even hub"', '"@evenrealities"', 'even_hub_sdk'];
 export const WEEKLY_KEYWORDS = ['"even g1"', '"even r1"', '"even terminal"', '.ehpk'];
 export const REDDIT_HOME = 'EvenRealities';
 export const REDDIT_SUBS = ['smartglasses', 'augmentedreality', 'ClaudeAI', 'LocalLLaMA'];

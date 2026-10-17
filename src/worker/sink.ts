@@ -33,7 +33,8 @@ function literal(v: unknown): string {
   if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NULL';
   if (typeof v === 'boolean') return v ? '1' : '0';
   const s = typeof v === 'string' ? v : JSON.stringify(v);
-  return `'${s.replace(/'/g, "''")}'`;
+  // NUL never survives D1's file import (the whole file is rejected), so drop it here.
+  return `'${s.replace(/\0/g, '').replace(/'/g, "''")}'`;
 }
 
 export interface SqlFileOptions {
