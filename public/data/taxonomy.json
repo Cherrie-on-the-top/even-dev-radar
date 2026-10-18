@@ -1,0 +1,87 @@
+{
+  "version": "v1",
+  "question_zh": "用这个功能那一刻，戴眼镜的人注意力对着什么？",
+  "question_en": "At the moment this feature is used, what is the wearer's attention on?",
+  "primaries": {
+    "to-people": {
+      "zh": "面对他人",
+      "en": "Facing people",
+      "scenes": [
+        { "id": "面对面交谈", "zh": "面对面交谈", "en": "Face-to-face conversation" },
+        { "id": "开会课堂", "zh": "开会课堂", "en": "Meetings and classrooms" },
+        { "id": "上台表演", "zh": "上台表演", "en": "On stage" },
+        { "id": "远程沟通", "zh": "远程沟通", "en": "Remote communication" }
+      ]
+    },
+    "to-world": {
+      "zh": "面对世界",
+      "en": "Facing the world",
+      "scenes": [
+        { "id": "步行通勤", "zh": "步行通勤", "en": "Walking and commuting" },
+        { "id": "开车骑行", "zh": "开车骑行", "en": "Driving and cycling" },
+        { "id": "运动户外", "zh": "运动户外", "en": "Sports and outdoors" },
+        { "id": "旅行观光", "zh": "旅行观光", "en": "Travel and sightseeing" }
+      ]
+    },
+    "to-agent": {
+      "zh": "面对机器",
+      "en": "Facing machines",
+      "scenes": [
+        { "id": "AI agent 工作", "zh": "AI agent 工作", "en": "Working with AI agents" },
+        { "id": "状态面板", "zh": "状态面板", "en": "Status dashboards" },
+        { "id": "控制设备", "zh": "控制设备", "en": "Controlling devices" },
+        { "id": "问 AI", "zh": "问 AI", "en": "Asking an AI" }
+      ]
+    },
+    "to-self": {
+      "zh": "面对自己",
+      "en": "Facing yourself",
+      "scenes": [
+        { "id": "记忆笔记", "zh": "记忆笔记", "en": "Memory and notes" },
+        { "id": "学习", "zh": "学习", "en": "Learning" },
+        { "id": "专注健康", "zh": "专注健康", "en": "Focus and health" },
+        { "id": "消遣", "zh": "消遣", "en": "Leisure" }
+      ]
+    },
+    "platform": {
+      "zh": "平台层",
+      "en": "Platform layer",
+      "scenes": [
+        { "id": "工具链", "zh": "工具链", "en": "Toolchain" },
+        { "id": "替代系统与逆向", "zh": "替代系统与逆向", "en": "Alternative systems and reverse engineering" }
+      ]
+    },
+    "unsure": {
+      "zh": "待定",
+      "en": "Undecided",
+      "scenes": []
+    },
+    "off-topic": {
+      "zh": "无关",
+      "en": "Off-topic",
+      "scenes": []
+    }
+  },
+  "tags": {
+    "replaces": ["replaces:phone", "replaces:paper", "replaces:person", "replaces:desk", "replaces:nothing"],
+    "rhythm": ["rhythm:push", "rhythm:stream", "rhythm:pull", "rhythm:record"],
+    "cap": ["cap:sense", "cap:memory", "cap:express", "cap:act"],
+    "uses": ["uses:even_hub_sdk", "uses:custom_firmware", "uses:claude_code", "uses:codex", "uses:openai_compatible", "uses:local_llm", "uses:ble_direct", "uses:mentraos"]
+  },
+  "tag_groups_zh": {
+    "replaces": "替代论：它替掉的是手机、纸、人、桌面，还是什么都不替（纯新能力）",
+    "rhythm": "交互节奏：push 主动推送到眼前 / stream 持续流式显示 / pull 用户主动拉取 / record 只记录不显示",
+    "cap": "能力：sense 感知外界 / memory 记住 / express 表达输出 / act 执行动作",
+    "uses": "技术：从 README 抽；一个项目可打多个；列表外的技术不自造标签"
+  },
+  "rules_zh": [
+    "一级只问一个问题：用这个功能那一刻，戴眼镜的人注意力对着什么。对着另一个人是 to-people，对着街道路况是 to-world，对着 AI 或设备的状态是 to-agent，对着自己的记忆、学习、身体或消遣是 to-self，没有使用场景、只是给开发者造轮子的是 platform。",
+    "和 Even Realities 眼镜（G1 / G2 / R1）没有关系的项目打 off-topic，confidence 1.0，reason 写明依据（例如仓库主题是机器人比赛 SDK）。名字里带 even 但不相关的也是 off-topic。",
+    "能确定和眼镜相关、但放不进任何一级的打 unsure，reason 写明卡在哪，简报里单列。",
+    "一个项目只给一个一级和一个二级；多用途的取 README 里排第一、着墨最多的用途。",
+    "标签每类至少打一个（uses 除外，有就打）；不发明列表外的标签。",
+    "二级场景必须是该一级下列出的 id 原文；unsure 和 off-topic 没有二级。",
+    "confidence：README 明确说了用途 0.8 以上；只有名字和一句描述 0.5–0.7；靠猜 0.5 以下。",
+    "reason 一句中文，说清是从哪句话或哪个功能判断的。"
+  ]
+}

@@ -4,3 +4,6 @@ node_modules/
 .DS_Store
 .superpowers/
 backfill/
+
+# design drafts (huashu-design three-direction gate)
+design-demos/

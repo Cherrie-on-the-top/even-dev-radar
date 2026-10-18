@@ -1,0 +1,180 @@
+{
+ "taxonomy_version": "v1",
+ "by": "user",
+ "samples": [
+  {
+   "source": "github",
+   "external_id": "i-soxi/even-g2-protocol",
+   "item_id": 1134,
+   "stars": 190,
+   "url": "https://github.com/i-soxi/even-g2-protocol",
+   "body": "# Even Realities G2 Smart Glasses - Protocol Documentation\n\nI have been reverse engineering the Even Realities G2 smart glasses BLE protocol. If you are interer",
+   "created_at": "2025-12-31T23:25:10Z",
+   "primary": "platform",
+   "scene": "替代系统与逆向",
+   "tags": [
+    "replaces:nothing",
+    "rhythm:pull",
+    "cap:act",
+    "uses:custom_firmware"
+   ],
+   "why": "BLE 协议逆向文档，给别人造轮子用"
+  },
+  {
+   "source": "github",
+   "external_id": "fabioglimb/even-toolkit",
+   "item_id": 544,
+   "stars": 98,
+   "url": "https://github.com/fabioglimb/even-toolkit",
+   "body": "# even-toolkit\n\n[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?style=flat&logo=buy-me-a-coffee)](https://buymeacoffee.com",
+   "created_at": "2026-03-18T02:23:56Z",
+   "primary": "platform",
+   "scene": "工具链",
+   "tags": [
+    "replaces:nothing",
+    "rhythm:pull",
+    "cap:express",
+    "uses:even_hub_sdk"
+   ],
+   "why": "Hub SDK 之上的共享工具库（bridge、layout、gestures）"
+  },
+  {
+   "source": "github",
+   "external_id": "nickustinov/stt-even-g2",
+   "item_id": 1046,
+   "stars": 10,
+   "url": "https://github.com/nickustinov/stt-even-g2",
+   "body": "# STT Even G2\n\n> See also: [G2 development notes](https://github.com/nickustinov/even-g2-notes/blob/main/G2.md) – hardware specs, UI system, input handling and ",
+   "created_at": "2026-02-18T17:38:55Z",
+   "primary": "to-people",
+   "scene": "面对面交谈",
+   "tags": [
+    "replaces:person",
+    "rhythm:stream",
+    "cap:sense",
+    "uses:even_hub_sdk"
+   ],
+   "why": "实时语音转文字打在眼镜上，用的那一刻在听人说话"
+  },
+  {
+   "source": "github",
+   "external_id": "meyskens/fahrplan",
+   "item_id": 701,
+   "stars": 51,
+   "url": "https://github.com/meyskens/fahrplan",
+   "body": "# Fahrplan\n\nFahrplan is a \"life assistant\" that is made for the Even Realities G1 smartglasses. It is an opinionated half reverse engineered addition go the G1.",
+   "created_at": "2024-12-27T16:12:34Z",
+   "primary": "to-self",
+   "scene": "记忆笔记",
+   "tags": [
+    "replaces:phone",
+    "rhythm:push",
+    "cap:memory",
+    "uses:ble_direct"
+   ],
+   "why": "README：给神经多样人群的 life assistant（日程、Stops 计时提醒、清单、通知镜像）；名字只是借“车次表”比喻，没有交通功能。10-17 样本复核后修正，原标 to-world/步行通勤"
+  },
+  {
+   "source": "github",
+   "external_id": "sam-siavoshian/claude-code-g2",
+   "item_id": 550,
+   "stars": 36,
+   "url": "https://github.com/sam-siavoshian/claude-code-g2",
+   "body": "# Claude Code G2 — Voice-Controlled Claude Code on AR Glasses\n\n[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)\n[![TypeScript](h",
+   "created_at": "2026-04-08T00:31:35Z",
+   "primary": "to-agent",
+   "scene": "AI agent 工作",
+   "tags": [
+    "replaces:desk",
+    "rhythm:stream",
+    "cap:act",
+    "uses:claude_code"
+   ],
+   "why": "在眼镜上跑 Claude Code，语音驱动"
+  },
+  {
+   "source": "github",
+   "external_id": "zd87pl/hermes-g2-hud",
+   "item_id": 1112,
+   "stars": 13,
+   "url": "https://github.com/zd87pl/hermes-g2-hud",
+   "body": "# Hermes G2 HUD\n\n> **Monitor and control your Hermes AI agents from Even Realities G2 smart glasses.**  \n> Real-time agent status, cron monitoring, notification",
+   "created_at": "2026-05-11T22:02:08Z",
+   "primary": "to-agent",
+   "scene": "状态面板",
+   "tags": [
+    "replaces:desk",
+    "rhythm:push",
+    "cap:sense"
+   ],
+   "why": "监看 Hermes agent 状态的 HUD"
+  },
+  {
+   "source": "github",
+   "external_id": "nickustinov/tesla-even-g2",
+   "item_id": 546,
+   "stars": 29,
+   "url": "https://github.com/nickustinov/tesla-even-g2",
+   "body": "# Tesla Even G2\n\n> See also: [G2 development notes](https://github.com/nickustinov/even-g2-notes/blob/main/G2.md) – hardware specs, UI system, input handling an",
+   "created_at": "2026-02-15T22:07:03Z",
+   "primary": "to-agent",
+   "scene": "控制设备",
+   "tags": [
+    "replaces:phone",
+    "rhythm:pull",
+    "cap:act",
+    "uses:even_hub_sdk"
+   ],
+   "why": "看车况、控车，注意力对着设备"
+  },
+  {
+   "source": "github",
+   "external_id": "nickustinov/even-g2-notes",
+   "item_id": 636,
+   "stars": 121,
+   "url": "https://github.com/nickustinov/even-g2-notes",
+   "body": "# Even Realities G2 – development reference\n\n> **Disclaimer:** This document is the result of independent research and reverse-engineering of the public SDK. It",
+   "created_at": "2026-02-15T16:07:21Z",
+   "primary": "platform",
+   "scene": "工具链",
+   "tags": [
+    "replaces:nothing",
+    "rhythm:pull",
+    "cap:memory",
+    "uses:even_hub_sdk"
+   ],
+   "why": "README 标题 “G2 – development reference”：硬件规格、显示、输入、生命周期等开发文档，不是笔记 app。10-17 样本复核后修正，原标 to-self/记忆笔记"
+  },
+  {
+   "source": "github",
+   "external_id": "dmyster145/evenchess",
+   "item_id": 707,
+   "stars": 12,
+   "url": "https://github.com/dmyster145/EvenChess",
+   "body": "# Chess\n\nChess for **Even Realities G2** smart glasses: play vs Stockfish, race the clock in Bullet Blitz, or train in the Academy. Use the ring controller (R1)",
+   "created_at": "2026-02-16T06:44:51Z",
+   "primary": "to-self",
+   "scene": "消遣",
+   "tags": [
+    "replaces:phone",
+    "rhythm:pull",
+    "cap:express",
+    "uses:even_hub_sdk"
+   ],
+   "why": "下棋"
+  },
+  {
+   "source": "github",
+   "external_id": "chrisneagu/ftc-skystone-dark-angels-romania-2020",
+   "item_id": 1594,
+   "stars": 316,
+   "url": "https://github.com/chrisneagu/FTC-Skystone-Dark-Angels-Romania-2020",
+   "body": "NOTICE This repository contains the public FTC SDK for the SKYSTONE (2019-2020) competition season. If you are looking for the current season's FTC SDK software",
+   "created_at": "2021-03-08T11:34:11Z",
+   "primary": "off-topic",
+   "scene": null,
+   "tags": [],
+   "why": "FTC 机器人比赛 SDK，和眼镜无关；检验 off-topic 闸门"
+  }
+ ]
+}

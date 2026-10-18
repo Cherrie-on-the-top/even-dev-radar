@@ -2,256 +2,280 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Even 雷达</title>
-<meta name="description" content="Even Realities 眼镜开发者生态雷达：每天从 GitHub、npm、Hacker News 收集围绕 G1 / G2 / Even Hub 的新项目。非官方。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+<meta name="description" content="Even Realities 眼镜开发者生态的非官方雷达：每天抓取 GitHub、npm、Hacker News 上的相关项目，按「注意力对着什么」分类，写一份简报。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-  :root {
-    --paper: #f4efe4;
-    --paper-deep: #ebe4d4;
-    --ink: #121212;
-    --ink-2: #3a3a3a;
-    --grey: #8a857a;
-    --rule: #d9d1bf;
-    --accent: #2f6b4a;
-    --lens: #0b1510;
-    --lens-glow: #7ef2a6;
-    --lens-dim: #3f8a5c;
-    --serif: "Fraunces", "Noto Serif SC", "Songti SC", serif;
-    --sans: "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
-    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  /* 首页 = 版图（方向 4，2026-10-17 选定；参照 CNCF Landscape）。
+     五个一级分类各一个带标题条的框，框里的格子是二级场景，格子里的 tile 是项目。每一块面积都承载信息或交互：
+     点 tile 看详情，点标题条只看一类，工具条换分组 / 缩放 / 搜索。简报收在右栏。
+     数据：/api/items、/api/health、/api/projects（分类）、/api/brief（简报）；/api/projects 还没有分类时用 data/samples.json 的人工样本。 */
+  :root{
+    --bg:#fff; --ink:#232323; --ink-2:#4a4a46; --ink-3:#66665f; --line:#232323; --line-2:#d9d9d3; --line-3:#ececea; --yellow:#fef991; --blue:#3a6aa3; --red:#ff5454; --hud:#1f7a3a;
+    --sans:Inter,"Noto Sans SC","PingFang SC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --side:320px;
   }
-  * { box-sizing: border-box; }
-  html { background: var(--paper); }
-  body {
-    margin: 0;
-    color: var(--ink);
-    background: var(--paper);
-    font-family: var(--sans);
-    font-size: 15px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
+  *{box-sizing:border-box}
+  html{color-scheme:light}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit}
+  .n{font-variant-numeric:tabular-nums}
+  .top{display:flex;align-items:center;gap:18px;padding:0 max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-right,0px));min-height:56px;border-bottom:1px solid var(--line)}
+  .top .brand{font-weight:700;font-size:17px;letter-spacing:-.01em}
+  .top .brand small{font-weight:400;color:var(--ink-3);font-size:12px;margin-left:8px}
+  .top nav{display:flex;gap:16px;font-size:14px;color:var(--ink-2)}
+  .top nav a{text-decoration:none}
+  .top nav a[aria-current]{color:var(--ink);font-weight:600}
+  .top .nums{margin-left:auto;display:flex;gap:18px;font:13px var(--mono);color:var(--ink-2);white-space:nowrap;min-width:0}
+  .top .nums b{color:var(--ink);font-weight:500}
+  .top .nums em{font-style:normal;background:var(--yellow);padding:0 3px}
+  .lang{display:flex;border:1px solid var(--line-2);overflow:hidden}
+  .lang button{border:0;background:transparent;font:inherit;font-size:13px;padding:0 10px;min-height:36px;cursor:pointer;color:var(--ink-3)}
+  .lang button[aria-pressed=true]{background:var(--ink);color:#fff}
+  .tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0;max-width:100%;padding:10px max(16px,env(safe-area-inset-left,0px)) 10px max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line-2);font-size:13px;color:var(--ink-3)}
+  .tools .grp{display:flex;align-items:center;gap:6px}
+  .tools .seg{display:flex;border:1px solid var(--line);overflow:hidden}
+  .tools .seg button{border:0;border-right:1px solid var(--line);background:#fff;font:inherit;font-size:13px;padding:0 10px;min-height:34px;cursor:pointer;color:var(--ink-2)}
+  .tools .seg button:last-child{border-right:0}
+  .tools .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+  .tools .seg button:disabled{color:#767676;cursor:not-allowed}
+  .tools input{border:1px solid var(--line-2);font:inherit;font-size:13.5px;padding:0 10px;min-height:34px;width:220px;outline:none}
+  .tools input:focus{border-color:var(--ink)}
+  .app{display:grid;grid-template-columns:minmax(0,1fr) var(--side);min-height:calc(100vh - 100px)}
+  .mapwrap{padding:14px max(16px,env(safe-area-inset-left,0px)) 40px 16px;min-width:0;--tile:12.5px}
+  .boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .box{border:1.5px solid var(--line);display:grid;grid-template-rows:auto 1fr;min-width:0}
+  .box.wide{grid-column:1/3}
+  .box.pend{grid-column:3/5;border-style:dashed}
+  .box > h2{margin:0;background:var(--ink);color:#fff;font-size:13.5px;font-weight:600;padding:5px 9px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  .box > h2 small{font-weight:400;opacity:.75;font-family:var(--mono);font-size:12px;margin-left:auto}
+  .box.pend > h2{background:#6a6a64}
+  .box.on > h2{background:var(--hud)}
+  .cells{display:grid;grid-template-columns:1fr 1fr;min-width:0}
+  .box.wide .cells,.box.pend .cells{grid-template-columns:1fr}
+  .box.pend .tiles{max-height:440px;overflow:auto;padding-right:4px}
+  .cell{border:1px solid var(--line-3);margin:-1px 0 0 -1px;padding:6px 7px 7px;min-height:84px;min-width:0}
+  .cell h3{margin:0 0 5px;font-size:12.5px;font-weight:500;color:var(--ink-2);display:flex;justify-content:space-between}
+  .cell h3 .n{color:var(--ink-3);font-family:var(--mono);font-size:11.5px}
+  .tiles{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start;min-width:0}
+  .tile{border:1px solid var(--line-2);background:#fff;font-size:var(--tile);line-height:1.25;padding:2px 5px;cursor:pointer;color:var(--ink);text-align:left;font-family:inherit;max-width:100%;overflow-wrap:anywhere}
+  .box.pend .tile{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .s{font-family:var(--mono);color:var(--ink-3);margin-left:4px;font-size:.9em;white-space:nowrap}
+  .tile.t2{border-color:var(--ink)}
+  .tile.t1{border-color:var(--ink);background:var(--yellow);font-weight:600}
+  .tile.new{box-shadow:inset 3px 0 var(--hud)}
+  .tile:hover,.tile:focus-visible{outline:2px solid var(--ink);outline-offset:-1px}
+  .tile[aria-pressed=true]{background:var(--ink);color:#fff}
+  .tile[aria-pressed=true] .s{color:#ddd}
+  .tile.dim{opacity:.25}
+  .empty{color:#9a9a93;font-size:12.5px}
+  .legend{margin-top:10px;font-size:12.5px;color:var(--ink-3)}
+  .side{border-left:1px solid var(--line);min-width:0;display:flex;flex-direction:column}
+  .brief{padding:14px 16px;display:grid;gap:12px;font-size:14px}
+  .brief h2{margin:0;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+  .brief h2 small{font:12.5px var(--mono);color:var(--ink-3)}
+  .brief h3{margin:0 0 2px;font-size:13.5px;font-weight:600}
+  .brief p,.brief ul{margin:0;color:var(--ink-2);font-size:13.5px}
+  .brief ul{padding-left:16px}
+  .brief .todo{color:var(--ink-3)}
+  .src{border-top:1px solid var(--line-2);padding:12px 16px;font-size:13px;color:var(--ink-2)}
+  .src table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+  .src td{padding:2px 0;border-bottom:1px dotted var(--line-2)}
+  .src td:last-child{text-align:right;color:var(--ink)}
+  .src .ok::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hud);margin-right:7px}
+  .src .err::before{background:var(--red)}
+  .detail{margin-top:auto;border-top:1.5px solid var(--line);padding:14px 16px 16px;display:grid;gap:8px;background:#fafaf8;position:sticky;bottom:0}
+  .detail[hidden]{display:none}
+  .detail h2{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere;display:flex;justify-content:space-between;gap:10px}
+  .detail .x{border:0;background:transparent;font-size:18px;cursor:pointer;color:var(--ink-3);width:36px;height:36px;margin:-8px -8px 0 0}
+  .detail .meta{font:12.5px var(--mono);color:var(--ink-3)}
+  .detail p{margin:0;font-size:13.5px;color:var(--ink-2)}
+  .detail .cls{font-size:13px;border-left:3px solid var(--yellow);padding-left:8px;color:var(--ink-2)}
+  .detail .cls b{color:var(--ink)}
+  .detail a.open{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--ink);text-decoration:none;font-size:13.5px;width:max-content}
+  .detail a.open:hover{background:var(--ink);color:#fff}
+  footer{padding:14px 16px;border-top:1px solid var(--line-2);color:var(--ink-3);font-size:12.5px;grid-column:1/-1;line-height:1.7}
+  .err-banner{padding:10px 16px;background:#fff3f3;color:#8a1f1f;font-size:13px;border-bottom:1px solid #f1c9c9}
+  .err-banner[hidden]{display:none}
+  @media (max-width:1000px){
+    .app{grid-template-columns:1fr}
+    .side{border-left:0;border-top:1px solid var(--line)}
+    .boxes{grid-template-columns:1fr 1fr}
+    .box.wide{grid-column:1/3}.box.pend{grid-column:1/3}
+    .top{flex-wrap:wrap;gap:8px 14px;padding-block:8px}
+    .top .nums{margin-left:0;width:100%;order:4;overflow:auto;font-size:12.5px}
+    .detail{position:static}
   }
-  a { color: inherit; text-decoration: none; }
-  a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-  .page { max-width: 880px; margin: 0 auto; padding: 0 16px 80px; }
-
-  /* 报头 */
-  header.mast { padding: 40px 0 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
-  header.mast h1 {
-    font-family: var(--serif); font-weight: 600; font-size: 44px; letter-spacing: -0.01em;
-    margin: 0; line-height: 1;
-  }
-  header.mast p { margin: 0; color: var(--ink-2); max-width: 44ch; }
-
-  /* 镜片：模拟 G2 单色绿显示 */
-  .lens {
-    background: var(--lens); color: var(--lens-glow);
-    font-family: var(--mono); font-size: 13.5px; line-height: 1.75;
-    border-radius: 6px; padding: 18px 22px;
-    box-shadow: inset 0 0 0 1px #1d3326, inset 0 0 60px rgba(126,242,166,.06);
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px;
-  }
-  .lens .row { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
-  .lens .row span:first-child { color: var(--lens-dim); }
-  .lens .full { grid-column: 1 / -1; }
-  .lens .big { font-size: 20px; letter-spacing: .02em; }
-  .lens .dot::before { content: "●"; margin-right: 6px; font-size: 10px; vertical-align: 2px; }
-  .lens .ok::before { color: var(--lens-glow); }
-  .lens .bad::before { color: #f0a06a; }
-  .lens .bad { color: #f0a06a; }
-  .lens .wait { color: var(--lens-dim); }
-  @media (max-width: 560px) { .lens { grid-template-columns: 1fr; } }
-
-  /* 筛选 */
-  nav.filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 36px 0 10px; align-items: center; }
-  nav.filter button {
-    font: inherit; font-size: 14px; color: var(--ink-2); background: transparent;
-    border: 1px solid var(--rule); border-radius: 999px; padding: 5px 14px; cursor: pointer;
-  }
-  nav.filter button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  nav.filter .count { margin-left: auto; color: var(--grey); font-family: var(--mono); font-size: 12.5px; }
-
-  /* 条目流 */
-  ol.feed { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
-  ol.feed li { display: grid; grid-template-columns: 92px 1fr auto; gap: 4px 18px; padding: 14px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
-  .when { font-family: var(--mono); font-size: 12.5px; color: var(--grey); white-space: nowrap; }
-  .title { font-family: var(--serif); font-size: 18px; font-weight: 500; line-height: 1.3; }
-  .title a:hover { text-decoration-color: var(--accent); }
-  .src { font-family: var(--mono); font-size: 11.5px; color: var(--accent); margin-left: 8px; white-space: nowrap; }
-  .desc { grid-column: 2; color: var(--ink-2); max-width: 64ch; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .stat { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; text-align: right; }
-  .stat small { color: var(--grey); }
-  @media (max-width: 560px) {
-    ol.feed li { grid-template-columns: 1fr auto; }
-    .when { grid-column: 1 / -1; }
-    .desc { grid-column: 1 / -1; }
-  }
-
-  .more { margin: 24px 0 0; text-align: center; }
-  .more button { font: inherit; background: transparent; border: 1px solid var(--ink); border-radius: 999px; padding: 8px 22px; cursor: pointer; color: var(--ink); }
-  .more button:disabled { color: var(--grey); border-color: var(--rule); cursor: default; }
-  .empty { padding: 40px 0; color: var(--grey); text-align: center; }
-
-  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--grey); font-size: 13px; max-width: 70ch; }
-  footer p { margin: 0 0 6px; }
-  footer code { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .lens .pulse { animation: pulse 2.4s ease-in-out infinite; }
-    @keyframes pulse { 50% { opacity: .45; } }
-  }
+  @media (max-width:560px){ .boxes{grid-template-columns:1fr} .box.wide,.box.pend{grid-column:auto} .tools input{width:100%} }
 </style>
 </head>
 <body>
-<div class="page">
-  <header class="mast">
-    <h1>Even 雷达</h1>
-    <p>每天收集围绕 Even Realities G1 / G2 眼镜和 Even Hub 的开发者项目。GitHub、npm、Hacker News 三个来源，自动抓取。</p>
-  </header>
+<header class="top">
+  <div class="brand">Even 雷达<small data-i18n="unofficial">非官方</small></div>
+  <nav><a href="#" aria-current="page" data-i18n="nav_today">今天</a><a href="#brief" data-i18n="nav_brief">简报</a><a href="#about" data-i18n="nav_about">关于</a></nav>
+  <div class="nums n" id="nums"></div>
+  <div class="lang" role="group" aria-label="语言"><button id="zh" aria-pressed="true">中</button><button id="en" aria-pressed="false">EN</button></div>
+</header>
+<div class="err-banner" id="err" hidden></div>
+<div class="tools">
+  <div class="grp"><span data-i18n="group">分组</span><div class="seg" id="group"><button data-g="attn" aria-pressed="true" data-i18n="g_attn">按注意力</button><button data-g="src" aria-pressed="false" data-i18n="g_src">按来源</button></div></div>
+  <div class="grp"><span data-i18n="color">上色</span><div class="seg"><button aria-pressed="true" data-i18n="c_none">无</button><button disabled data-i18n="c_rep">替代论</button><button disabled data-i18n="c_rhy">节奏</button><button disabled data-i18n="c_cap">能力</button></div><span id="color-note" style="font-size:12px"></span></div>
+  <div class="grp"><span data-i18n="zoom">缩放</span><div class="seg"><button id="zout" aria-label="缩小">−</button><button id="zin" aria-label="放大">+</button></div></div>
+  <input id="q" type="search" data-i18n-ph="search_ph" placeholder="搜项目名或简介" autocomplete="off">
+  <span id="hint"></span>
+</div>
 
-  <section class="lens" id="lens" aria-label="抓取状态">
-    <div class="row full big"><span>EVEN RADAR</span><span id="lens-clock" class="pulse">…</span></div>
-    <div class="row"><span>最近一次抓取</span><span id="lens-at">…</span></div>
-    <div class="row"><span>本次跑了</span><span id="lens-run">…</span></div>
-    <div class="row"><span>github</span><span id="src-github" class="dot wait">…</span></div>
-    <div class="row"><span>npm</span><span id="src-npm" class="dot wait">…</span></div>
-    <div class="row"><span>hn</span><span id="src-hn" class="dot wait">…</span></div>
-    <div class="row"><span>discord</span><span id="src-discord" class="dot wait">…</span></div>
-    <div class="row full"><span>队列待处理</span><span id="lens-queue">…</span></div>
-  </section>
-
-  <nav class="filter" aria-label="按来源筛选">
-    <button type="button" data-source="" aria-pressed="true">全部</button>
-    <button type="button" data-source="github" aria-pressed="false">GitHub</button>
-    <button type="button" data-source="npm" aria-pressed="false">npm</button>
-    <button type="button" data-source="hn" aria-pressed="false">Hacker News</button>
-    <span class="count" id="count"></span>
-  </nav>
-
-  <ol class="feed" id="feed"></ol>
-  <div class="empty" id="empty" hidden>这个来源还没有条目。</div>
-  <div class="more"><button type="button" id="more" hidden>再看 60 条</button></div>
-
-  <footer>
-    <p>非官方项目，与 Even Realities 无关联。数据每天 09:00–10:45 UTC 分批抓取，页面缓存 5 分钟。</p>
-    <p>接口：<code>/api/items</code> <code>/api/projects</code> <code>/api/brief</code> <code>/api/health</code>。分类看板和每日简报在数据到位后上线。</p>
-  </footer>
+<div class="app">
+  <main class="mapwrap" id="map">
+    <div class="boxes" id="boxes"><p class="empty" data-i18n="loading">加载中…</p></div>
+    <div class="legend" id="legend"></div>
+  </main>
+  <aside class="side">
+    <section class="brief" id="brief">
+      <h2><span data-i18n="brief">今日简报</span><small id="brief-date"></small></h2>
+      <div><h3 data-i18n="b1">总判断</h3><p id="b-summary" class="todo"></p></div>
+      <div><h3 data-i18n="b2">新项目</h3><ul id="b-new"></ul></div>
+      <div><h3 data-i18n="b3">升温方向</h3><ul id="b-heat"></ul></div>
+      <div><h3 data-i18n="b4">空白提醒</h3><ul id="b-gaps"></ul></div>
+      <div><h3 data-i18n="b5">待定分类</h3><ul id="b-unsure"></ul></div>
+    </section>
+    <div class="src"><div style="margin-bottom:5px" data-i18n="src_h">各源最近一次抓取</div><table id="src"></table></div>
+    <section class="detail" id="detail" hidden aria-live="polite">
+      <h2><span id="d-title"></span><button class="x" id="d-x" aria-label="关闭">×</button></h2>
+      <div class="meta" id="d-meta"></div>
+      <p id="d-body"></p>
+      <div class="cls" id="d-cls"></div>
+      <a class="open" id="d-open" href="#" target="_blank" rel="noopener"></a>
+    </section>
+  </aside>
+  <footer id="about"><span data-i18n="foot">非官方项目，与 Even Realities 无关联。数据来自 GitHub、npm、Hacker News 的公开接口；不存 IP，无 cookie。分类规则 v1：一级只问「用这个功能那一刻，戴眼镜的人注意力对着什么」，二级是具体场景；分类由 Claude 每天跑一次，人工修正优先。</span></footer>
 </div>
 
 <script>
 (() => {
-  const PAGE = 60;
   const $ = (id) => document.getElementById(id);
-  const feed = $('feed');
-  let source = '';
-  let offset = 0;
-  let shown = 0;
-
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const fmtUtc = (iso) => iso ? iso.replace('T', ' ').slice(0, 16) + ' UTC' : '—';
-  const dayOf = (iso) => iso ? iso.slice(0, 10) : '';
-  const ago = (iso) => {
-    if (!iso) return '';
-    const d = (Date.now() - Date.parse(iso)) / 36e5;
-    if (d < 1) return '刚刚';
-    if (d < 24) return `${Math.floor(d)} 小时前`;
-    const days = Math.floor(d / 24);
-    return days < 30 ? `${days} 天前` : dayOf(iso);
+  const I18N = {
+    zh: { unofficial:'非官方', nav_today:'今天', nav_brief:'简报', nav_about:'关于', group:'分组', g_attn:'按注意力', g_src:'按来源', color:'上色', c_none:'无', c_rep:'替代论', c_rhy:'节奏', c_cap:'能力', zoom:'缩放', search_ph:'搜项目名或简介', loading:'加载中…',
+      brief:'今日简报', b1:'总判断', b2:'新项目', b3:'升温方向', b4:'空白提醒', b5:'待定分类', src_h:'各源最近一次抓取',
+      foot:'非官方项目，与 Even Realities 无关联。数据来自 GitHub、npm、Hacker News 的公开接口；不存 IP，无 cookie。分类规则 v1：一级只问「用这个功能那一刻，戴眼镜的人注意力对着什么」，二级是具体场景；分类由 Claude 每天跑一次，人工修正优先。',
+      n_items:'条目', n_projects:'项目', n_new:'新增 /24h', n_heat:'升温第一名', n_gap:'空白第一名', from:'10-18 起', color_note:'要等分类标签齐了', pend_box:'待分类', off_box:'无关', pend_note:(n,k)=>`${n} 个待分类，这里按热度先放前 ${k} 个。Routine 每天 11:30 UTC 分 60 个。`, more:(n)=>`还有 ${n} 个`,
+      legend:'tile 上的数：GitHub ★star、npm 周下载、HN 分。边框：黄底 = 热度 ≥ 100、黑 = ≥ 20、灰 = 其余（热度 = star 数 / 周下载÷20 / HN 分×5）；左侧绿条 = 24 小时内新。点标题条只看这一类，点 tile 看详情。', hint:(n)=>`${n} 个匹配`, queue:'队列待处理', b2_none:'最近 24 小时没有新项目', none:'—', stars:'star', weekly:'/周', points:'分',
+      brief_todo:'分类和简报从 2026-10-18 11:30 UTC 起每天生成。', heat_todo:'要先有一周的分类才能算。', gaps_todo:'本周没有可量化的需求信号。', pend:'待分类',
+      cls_user:'人工标注', cls_claude:'Claude 分类', cls_pend:'待分类：Routine 每天 11:30 UTC 处理', cls_off:'无关', open_gh:'打开仓库', open_npm:'打开 npm 页', open_hn:'打开 HN 帖', src_github:'GitHub', src_npm:'npm', src_hn:'Hacker News', src_reddit:'Reddit', src_discord:'Discord',
+      err:(m)=>`数据接口暂时不可用（${m}）。稍后刷新。` },
+    en: { unofficial:'unofficial', nav_today:'Today', nav_brief:'Brief', nav_about:'About', group:'Group', g_attn:'by attention', g_src:'by source', color:'Colour', c_none:'none', c_rep:'replaces', c_rhy:'rhythm', c_cap:'capability', zoom:'Zoom', search_ph:'Search projects', loading:'Loading…',
+      brief:'Today\'s brief', b1:'Verdict', b2:'New projects', b3:'Heating up', b4:'Gaps', b5:'Undecided', src_h:'Last fetch per source',
+      foot:'Unofficial, not affiliated with Even Realities. Data from the public GitHub, npm and Hacker News APIs; no IPs stored, no cookies. Taxonomy v1: the primary asks “what is the wearer\'s attention on at the moment this feature is used”, the secondary is a concrete scene; Claude classifies daily, human corrections win.',
+      n_items:'items', n_projects:'projects', n_new:'new /24h', n_heat:'heating #1', n_gap:'gap #1', from:'from Oct 18', color_note:'needs the tags first', pend_box:'unclassified', off_box:'off-topic', pend_note:(n,k)=>`${n} unclassified; the top ${k} by heat are shown. The routine classifies 60 a day at 11:30 UTC.`, more:(n)=>`${n} more`,
+      legend:'Numbers on tiles: GitHub ★stars, npm weekly downloads, HN points. Border: yellow = heat ≥ 100, black = ≥ 20, grey = rest (heat = stars / weekly÷20 / points×5); green bar = new in 24 h. Click a title bar to isolate a category, a tile for details.', hint:(n)=>`${n} matches`, queue:'queue pending', b2_none:'No new projects in the last 24 h', none:'—', stars:'stars', weekly:'/wk', points:'pts',
+      brief_todo:'Classification and the brief start 2026-10-18 11:30 UTC.', heat_todo:'Needs a week of classifications.', gaps_todo:'No measurable demand signal this week.', pend:'unclassified',
+      cls_user:'hand-labelled', cls_claude:'classified by Claude', cls_pend:'unclassified: the routine runs daily at 11:30 UTC', cls_off:'off-topic', open_gh:'Open repo', open_npm:'Open on npm', open_hn:'Open HN thread', src_github:'GitHub', src_npm:'npm', src_hn:'Hacker News', src_reddit:'Reddit', src_discord:'Discord',
+      err:(m)=>`The data API is unavailable right now (${m}). Try again later.` },
   };
+  let lang = 'zh'; try { lang = localStorage.getItem('lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en'); } catch {}
+  const t = (k, ...a) => { const v = I18N[lang][k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
 
-  // README 正文取第一段真正的文字：跳过标题、徽章和空行。
-  const blurb = (body) => {
-    if (!body) return '';
-    for (const line of body.split('\n')) {
-      const t = line.trim();
-      if (!t || t.startsWith('#') || t.startsWith('[![') || t.startsWith('<') || t.startsWith('!')) continue;
-      const clean = t.replace(/[*_`]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
-      // 接口只给正文前 300 字，被截断的段落补个省略号。
-      return body.length >= 300 && !/[.。!！?？]$/.test(clean) ? clean + '…' : clean;
-    }
-    return '';
-  };
+  let items = [], health = null, projects = [], brief = null, samples = [], tax = null, group = 'attn', q = '', only = null, openId = null, zoom = 12.5;
+  const PEND_K = 72;
+  // 分类：/api/projects 里的分类（user 优先于 claude）按条目 id 索引；没有的用人工样本兜底。
+  const cls = new Map();
+  const api = async (p) => { const r = await fetch(p); if (r.status === 404) return null; if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+  const snapshotAt = () => Date.parse(health?.cron_last?.at || Date.now());
+  const isNew = (it) => snapshotAt() - Date.parse(it.created_at) < 864e5;
+  const heat = (it) => { const m = it.metrics || {}; return it.source === 'github' ? (m.stars || 0) : it.source === 'npm' ? Math.round((m.weekly || 0) / 20) : (m.points || 0) * 5; };
+  const metric = (it) => { const m = it.metrics || {}; return it.source === 'github' ? [m.stars ?? 0, t('stars')] : it.source === 'npm' ? [m.weekly ?? 0, t('weekly')] : [m.points ?? 0, t('points')]; };
+  const k = (v) => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : String(v);
+  const tileMetric = (it) => { const v = metric(it)[0]; return it.source === 'github' ? '★' + k(v) : it.source === 'npm' ? k(v) + '/wk' : v + 'pt'; };
+  const tier = (it) => { const h = heat(it); return h >= 100 ? 't1' : h >= 20 ? 't2' : 't3'; };
+  const short = (it) => it.source === 'github' ? it.title.split('/').pop() : it.title;
+  const match = (it) => !q || (it.title + ' ' + (it.body || '')).toLowerCase().includes(q);
+  const blurb = (it) => { const lines = (it.body || '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith('![') && !l.startsWith('[![') && !l.startsWith('<')); let s = lines[0] || ''; s = s.replace(/[*_`>]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'); return s.length > 220 ? s.slice(0, 218) + '…' : s; };
+  const fmtDate = (s) => new Date(s).toISOString().slice(0, 10);
+  const pName = (pid) => tax?.primaries[pid]?.[lang] ?? pid;
+  const sName = (pid, sid) => tax?.primaries[pid]?.scenes.find((x) => x.id === sid)?.[lang] ?? sid ?? '—';
+  const tileHtml = (it) => `<button type="button" class="tile ${tier(it)}${isNew(it) ? ' new' : ''}${match(it) ? '' : ' dim'}" data-id="${it.id}" aria-pressed="${it.id === openId}" title="${esc(it.title)}">${esc(short(it))}<span class="s n">${tileMetric(it)}</span></button>`;
 
-  const stat = (it) => {
-    const m = it.metrics || {};
-    if (it.source === 'github') return `${m.stars ?? 0} <small>star</small>`;
-    if (it.source === 'npm') return `${m.weekly ?? 0} <small>周下载</small>`;
-    if (it.source === 'hn') return `${m.points ?? 0} <small>分</small> ${m.num_comments ?? 0} <small>评论</small>`;
-    return '';
-  };
-  const srcLabel = { github: 'github', npm: 'npm', hn: 'hn' };
-  const kindLabel = { repo: '', package: '', story: '帖子', comment: '评论' };
-
-  const render = (items) => {
-    for (const it of items) {
-      const li = document.createElement('li');
-      const kind = kindLabel[it.kind] ? ` · ${kindLabel[it.kind]}` : '';
-      li.innerHTML =
-        `<span class="when" title="${esc(it.created_at)}">${ago(it.created_at)}</span>` +
-        `<span class="title"><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title || it.external_id)}</a><span class="src">${srcLabel[it.source] || esc(it.source)}${kind}</span></span>` +
-        `<span class="stat">${stat(it)}</span>` +
-        `<span class="desc">${esc(blurb(it.body))}</span>`;
-      feed.appendChild(li);
-    }
-  };
-
-  async function load(reset) {
-    if (reset) { feed.innerHTML = ''; offset = 0; shown = 0; $('empty').hidden = true; }
-    const btn = $('more');
-    btn.disabled = true; btn.textContent = '加载中…';
-    const q = new URLSearchParams({ limit: PAGE, offset });
-    if (source) q.set('source', source);
-    try {
-      const r = await fetch(`/api/items?${q}`);
-      const { items } = await r.json();
-      render(items);
-      shown += items.length; offset += PAGE;
-      $('count').textContent = shown ? `${shown} 条` : '';
-      $('empty').hidden = shown > 0;
-      btn.hidden = items.length < PAGE;
-    } catch (e) {
-      $('empty').hidden = false; $('empty').textContent = '条目没有加载出来，稍后刷新再试。';
-    } finally {
-      btn.disabled = false; btn.textContent = `再看 ${PAGE} 条`;
-    }
+  function buildCls() {
+    cls.clear();
+    for (const s of samples) if (s.item_id != null) cls.set(s.item_id, { primary: s.primary, scene: s.scene, tags: s.tags || [], by: 'user', reason: s.why });
+    for (const p of projects) { if (!p.classification) continue; const c = { primary: p.classification.primary_cat, scene: p.classification.scene, tags: p.classification.tags || [], by: p.classification.by, confidence: p.classification.confidence }; for (const id of [p.github_item_id, p.npm_item_id, p.reddit_item_id]) if (id != null) cls.set(id, c); }
   }
-
-  async function health() {
-    try {
-      const h = await (await fetch('/api/health')).json();
-      const c = h.cron_last || {};
-      $('lens-at').textContent = fmtUtc(c.at);
-      $('lens-run').textContent = c.at ? `${c.ran ?? 0} 任务 · 预算 ${c.budgetUsed ?? 0}/40` : '—';
-      $('lens-queue').textContent = `${h.queue?.pending ?? 0} 待处理 · ${h.queue?.failed ?? 0} 失败`;
-      for (const k of ['github', 'npm', 'hn', 'discord']) {
-        const s = h.sources?.[k]; const el = $(`src-${k}`);
-        if (!s) { el.textContent = '未接入'; continue; }
-        el.className = `dot ${s.last_error ? 'bad' : 'ok'}`;
-        el.textContent = s.last_error ? `出错 ${dayOf(s.last_ok) || ''}`.trim() : `正常 ${fmtUtc(s.last_ok).slice(5, 16)}`;
+  function renderMap() {
+    const b = $('boxes'); b.innerHTML = ''; $('map').style.setProperty('--tile', zoom + 'px');
+    if (group === 'attn' && tax) {
+      for (const [pid, p] of Object.entries(tax.primaries)) {
+        if (!p.scenes.length) continue;
+        const cells = p.scenes.map((sc) => { const list = items.filter((it) => { const c = cls.get(it.id); return c && c.primary === pid && c.scene === sc.id; }).sort((a, b) => heat(b) - heat(a)); return `<div class="cell"><h3>${esc(sc[lang])}<span class="n">${list.length}</span></h3><div class="tiles">${list.length ? list.map(tileHtml).join('') : `<span class="empty">—</span>`}</div></div>`; }).join('');
+        const cnt = items.filter((it) => cls.get(it.id)?.primary === pid).length;
+        b.insertAdjacentHTML('beforeend', `<section class="box${pid === 'platform' ? ' wide' : ''}${only === pid ? ' on' : ''}" data-p="${pid}"><h2>${esc(p[lang])}<small class="n">${cnt}</small></h2><div class="cells">${cells}</div></section>`);
       }
-    } catch (e) {
-      $('lens-at').textContent = '状态接口没有响应';
+      const pend = items.filter((it) => { const c = cls.get(it.id); return !c || c.primary === 'unsure'; }).sort((a, b) => heat(b) - heat(a));
+      const off = items.filter((it) => cls.get(it.id)?.primary === 'off-topic');
+      b.insertAdjacentHTML('beforeend', `<section class="box pend" data-p="unsure"><h2>${t('pend_box')}<small class="n">${pend.length}</small></h2><div class="cells"><div class="cell"><div class="tiles">${pend.slice(0, PEND_K).map(tileHtml).join('')}${pend.length > PEND_K ? `<span class="empty" style="align-self:center;margin-left:4px">${t('more', pend.length - PEND_K)}</span>` : ''}</div><p class="empty" style="margin:8px 0 0">${t('pend_note', pend.length, Math.min(PEND_K, pend.length))}</p></div>${off.length ? `<div class="cell"><h3>${t('off_box')}<span class="n">${off.length}</span></h3><div class="tiles">${off.map(tileHtml).join('')}</div></div>` : ''}</div></section>`);
+    } else {
+      for (const src of ['github', 'npm', 'hn']) {
+        const list = items.filter((it) => it.source === src).sort((a, b) => heat(b) - heat(a)); const cap = src === 'github' ? 240 : 80;
+        b.insertAdjacentHTML('beforeend', `<section class="box${src === 'github' ? ' wide' : ''}${only === src ? ' on' : ''}" data-p="${src}"><h2>${t('src_' + src)}<small class="n">${list.length}</small></h2><div class="cells"><div class="cell"><div class="tiles">${list.slice(0, cap).map(tileHtml).join('')}${list.length > cap ? `<span class="empty" style="align-self:center;margin-left:4px">${t('more', list.length - cap)}</span>` : ''}</div></div></div></section>`);
+      }
     }
+    if (only) for (const s of b.querySelectorAll('.box')) s.style.display = s.dataset.p === only ? '' : 'none';
+    $('legend').textContent = t('legend');
+    $('hint').textContent = q ? t('hint', items.filter(match).length) : '';
   }
-
-  const tick = () => { $('lens-clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
-  tick(); setInterval(tick, 1000);
-
-  for (const b of document.querySelectorAll('nav.filter button')) {
-    b.addEventListener('click', () => {
-      for (const o of document.querySelectorAll('nav.filter button')) o.setAttribute('aria-pressed', String(o === b));
-      source = b.dataset.source; load(true);
-    });
+  function renderTop() {
+    const fresh = items.filter(isNew); const j = brief?.json || null;
+    const heat1 = j?.heating?.[0], gap1 = j?.gaps?.[0];
+    const total = projects.length ? `<b>${projects.length.toLocaleString()}</b> ${t('n_projects')}` : `<b>${items.length.toLocaleString()}</b> ${t('n_items')}`;
+    $('nums').innerHTML = `<span>${total}</span><span><b>+${fresh.length}</b> ${t('n_new')}</span><span><b>${heat1 ? esc(pName(heat1.primary) + ' / ' + sName(heat1.primary, heat1.scene)) : '—'}</b> ${t('n_heat')}${heat1 ? '' : ` <em>${t('from')}</em>`}</span><span><b>${gap1 ? esc(pName(gap1.primary) + ' / ' + sName(gap1.primary, gap1.scene)) : '—'}</b> ${t('n_gap')}</span>`;
+    $('brief-date').textContent = brief ? brief.date : health ? fmtDate(health.cron_last.at) : '';
+    $('b-summary').textContent = j ? (lang === 'zh' ? j.summary_zh : j.summary_en) : t('brief_todo'); $('b-summary').className = j ? '' : 'todo';
+    if (j && j.new_projects?.length) $('b-new').innerHTML = j.new_projects.map((p) => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.slug)}</a> · ${esc(pName(p.primary))} / ${esc(sName(p.primary, p.scene))} · ${esc(lang === 'zh' ? p.why_zh : p.why_en)}</li>`).join('');
+    else { const fl = fresh.sort((a, b) => heat(b) - heat(a)); $('b-new').innerHTML = fl.length ? fl.slice(0, 5).map((it) => `<li><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a> · ${t('src_' + it.source)} · ${metric(it)[0].toLocaleString()} ${metric(it)[1]}${cls.has(it.id) ? '' : ` · <span class="todo">${t('pend')}</span>`}</li>`).join('') : `<li class="todo">${t('b2_none')}</li>`; }
+    $('b-heat').innerHTML = j?.heating?.length ? j.heating.map((h) => `<li>${esc(pName(h.primary))} / ${esc(sName(h.primary, h.scene))}：+${h.new_projects} · +${h.stars_delta} star · ${h.posts}</li>`).join('') : `<li class="todo">${t('heat_todo')}</li>`;
+    $('b-gaps').innerHTML = j?.gaps?.length ? j.gaps.map((g) => `<li>${esc(pName(g.primary))} / ${esc(sName(g.primary, g.scene))}（${g.score}）：${esc(lang === 'zh' ? g.want_zh : g.want_en)}${(g.links || []).map((u, i) => ` <a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join('')}</li>`).join('') : `<li class="todo">${t('gaps_todo')}</li>`;
+    $('b-unsure').innerHTML = j?.unsure?.length ? j.unsure.map((u) => `<li><a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(u.slug)}</a>：${esc(u.reason)}</li>`).join('') : `<li class="todo">${t('none')}</li>`;
+    if (health) $('src').innerHTML = Object.entries(health.sources).map(([key, v]) => `<tr><td class="${v.last_error ? 'err' : 'ok'}" title="${esc(v.last_error || '')}">${t('src_' + key)}</td><td class="n">${v.last_ok ? new Date(v.last_ok).toISOString().slice(11, 16) + ' UTC' : '—'}</td></tr>`).join('') + `<tr><td>${t('queue')}</td><td class="n">${health.queue.pending}</td></tr>`;
+    $('color-note').textContent = t('color_note');
   }
-  $('more').addEventListener('click', () => load(false));
+  function openDetail(it) {
+    openId = it.id; const c = cls.get(it.id); const d = $('detail'); d.hidden = false;
+    $('d-title').textContent = it.title; const [v, u] = metric(it);
+    $('d-meta').textContent = `${t('src_' + it.source)} · ${v.toLocaleString()} ${u} · ${fmtDate(it.created_at)}`;
+    $('d-body').textContent = blurb(it) || '—';
+    let html; if (!c) html = esc(t('cls_pend')); else if (c.primary === 'off-topic') html = `<b>${t('cls_off')}</b>${c.reason ? ' · ' + esc(c.reason) : ''}`; else html = `<b>${esc(pName(c.primary))} / ${esc(sName(c.primary, c.scene))}</b> · ${esc(c.tags.join(' '))}<br>${c.by === 'user' ? t('cls_user') : t('cls_claude')}${c.confidence != null ? ` · ${c.confidence}` : ''}${c.reason ? '：' + esc(c.reason) : ''}`;
+    $('d-cls').innerHTML = html;
+    $('d-open').href = it.url; $('d-open').textContent = t(it.source === 'github' ? 'open_gh' : it.source === 'npm' ? 'open_npm' : 'open_hn');
+    for (const b of document.querySelectorAll('.tile')) b.setAttribute('aria-pressed', b.dataset.id == it.id);
+  }
+  $('boxes').addEventListener('click', (e) => {
+    const tile = e.target.closest('.tile'); if (tile) { const it = items.find((i) => i.id == tile.dataset.id); if (it) openDetail(it); return; }
+    const h = e.target.closest('.box > h2'); if (h) { const p = h.parentElement.dataset.p; only = only === p ? null : p; renderMap(); }
+  });
+  $('d-x').onclick = () => { $('detail').hidden = true; openId = null; for (const b of document.querySelectorAll('.tile')) b.setAttribute('aria-pressed', 'false'); };
+  for (const b of document.querySelectorAll('#group button')) b.onclick = () => { group = b.dataset.g; only = null; for (const x of document.querySelectorAll('#group button')) x.setAttribute('aria-pressed', x === b); renderMap(); };
+  $('zin').onclick = () => { zoom = Math.min(18, zoom + 1.5); renderMap(); }; $('zout').onclick = () => { zoom = Math.max(9, zoom - 1.5); renderMap(); };
+  let qt; $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { q = $('q').value.trim().toLowerCase(); renderMap(); }, 120); });
+  function applyLang() {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+    for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
+    $('zh').setAttribute('aria-pressed', lang === 'zh'); $('en').setAttribute('aria-pressed', lang === 'en');
+    if (items.length) { renderTop(); renderMap(); if (openId != null) { const it = items.find((i) => i.id === openId); if (it) openDetail(it); } }
+  }
+  $('zh').onclick = () => { lang = 'zh'; try { localStorage.setItem('lang', lang); } catch {} applyLang(); };
+  $('en').onclick = () => { lang = 'en'; try { localStorage.setItem('lang', lang); } catch {} applyLang(); };
+  applyLang();
 
-  health(); load(true);
+  (async () => {
+    try {
+      const [h, tx, sm, br] = await Promise.all([api('/api/health'), api('data/taxonomy.json'), api('data/samples.json'), api('/api/brief')]);
+      health = h; tax = tx; samples = sm?.samples || []; brief = br;
+      for (let o = 0; o < 4000; o += 200) { const page = (await api(`/api/items?limit=200&offset=${o}`))?.items || []; items = items.concat(page); if (page.length < 200) break; }
+      for (let o = 0; o < 4000; o += 200) { const page = (await api(`/api/projects?limit=200&offset=${o}&include=all`))?.projects || []; projects = projects.concat(page); if (page.length < 200) break; }
+    } catch (e) { console.error(e); $('err').textContent = t('err', e.message); $('err').hidden = false; }
+    buildCls(); applyLang();
+  })();
 })();
 </script>
 </body>
