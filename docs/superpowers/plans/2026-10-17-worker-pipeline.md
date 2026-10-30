@@ -244,5 +244,5 @@
 - [ ] **Step 3: `README.md`：** 怎么跑、怎么测、cron 时刻表、预算规则、秘钥清单、补齐步骤、回滚（`wrangler rollback`）。
 - [ ] **Step 4: 问用户，获准后 `bun run ship`。预期 smoke 全 ok。**
 - [ ] **Step 5: 手动触发一次 cron 验证线上：** `curl -X POST "https://<worker>.workers.dev/__scheduled?cron=..."` 不可用（`workers_dev: false`），改用 `wrangler dev --remote --test-scheduled` 触发；然后 `curl https://glasses.haoli-agi.com/api/health`，各源 `last_ok` 非空、`last_error` 为空。
-- [ ] **Step 6: 问用户，获准后创建 GitHub 私有仓库 `2939427213a-boop/even-dev-radar` 并 push；提交 `chore: ship script, readme`。**
+- [ ] **Step 6: 问用户，获准后创建 GitHub 私有仓库 `Cherrie-on-the-top/even-dev-radar` 并 push；提交 `chore: ship script, readme`。**
 - [ ] **Step 7: 问用户，获准后跑存量补齐：** 本机生成 4 个 `.sql`，逐个 `wrangler d1 execute --remote --file`，再 `wrangler d1 execute even-dev-radar --remote --command "SELECT source, COUNT(*) FROM items GROUP BY source"`，预期 github ≥ 400、npm ≥ 30、reddit ≥ 800、hn ≥ 10。

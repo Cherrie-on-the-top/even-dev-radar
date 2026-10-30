@@ -170,7 +170,7 @@ Routine 的 prompt 和归类规则放在仓库里（`routine/`），Routine 配 
 
 - 域名：`glasses.haoli-agi.com`（我的选择；以后扩到别的眼镜品牌不用改名）。Cloudflare 账号同 atlas，`custom_domain` 绑定。
 - Worker 名 `even-dev-radar`，D1 名 `even-dev-radar`（试验库 `even-dev-spike` 删除）。
-- 仓库：`Even-Realities/code/even-dev-radar/`，git 初始化，推到 GitHub 私有仓库 `2939427213a-boop/even-dev-radar`（Routine 要 clone 它读 prompt 和规则）。
+- 仓库：`Even-Realities/code/even-dev-radar/`，git 初始化，推到 GitHub 私有仓库 `Cherrie-on-the-top/even-dev-radar`（Routine 要 clone 它读 prompt 和规则）。
 - 秘钥：GitHub PAT（只读 public_repo 范围）、Reddit client id/secret 放 Worker secret；Routine 不需要秘钥。
 - 命令沿用 atlas 习惯：`bun install`、`bun run test`、`bun run typecheck`、`bun run check`、`bun run ship`（部署前问用户）；wrangler 用项目内 `./node_modules/.bin/wrangler`。
 - 存量补齐：本机脚本一次性跑 GitHub 480 仓库 + README、npm 全部包、Reddit r/EvenRealities 过去一年、HN 全部；灌库后手动触发 Routine 几轮分类（每轮 ≤60 个）。
@@ -198,7 +198,7 @@ Routine 的 prompt 和归类规则放在仓库里（`routine/`），Routine 配 
 3. **第二阶段补充（2026-10-17 晚）**：
    - 分类骨架加一个一级值 `off-topic`（与 `unsure` 并列）：Routine 判定与 Even 眼镜无关的项目打它，不进地图、不进简报，`/api/projects` 默认不返回（`?include=all` 才返回）。
    - 简报投递：第二阶段加 `GET /api/brief`（最新一份或 `?date=`），并由 Routine 同步写进 Notion 的「Even 雷达日报」页（每天一个子页）；网页上线后撤 Notion。
-   - GitHub 私有仓库 `2939427213a-boop/even-dev-radar` 已建（Routine 的 git source）。
+   - GitHub 私有仓库 `Cherrie-on-the-top/even-dev-radar` 已建（Routine 的 git source）。
    - Worker 的 GITHUB_TOKEN 暂用 gh 登录 token，用户确认权限范围可接受。
    - Reddit 官方 API 需走工单（2026-10 起新建 script 应用被 Responsible Builder Policy 拦），工单已提交；批复前 Reddit 源缺席，需求信号先只靠 HN。
    - 第一阶段上线实测：免费版每账号 5 个 cron 触发器已用满，`*/15 9-10 * * *` 一条表达式；`"even hub"` 关键词改为 `"even hub" NOT event NOT events`。

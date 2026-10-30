@@ -229,7 +229,7 @@ git push
   - `cron_expression`: `30 11 * * *`（UTC，纽约 07:30，Worker 最后一次 cron 10:45 UTC 之后）
   - `job_config.ccr.environment_id`: `env_01XyxpGibRg5pGRFExEVKDcz`（与现有 Routine 同）
   - `job_config.ccr.events[0].data.message.content`: `MODE=daily。你在云端沙箱，仓库 even-dev-radar 已 clone 到当前目录。先用 Read 读 routine/DAILY.md，然后严格按它执行。`
-  - `job_config.ccr.session_context`: `allowed_tools: ["Bash","Read","Write","Glob","Grep"]`，`model: "claude-opus-5-5"`，`sources: [{ git_repository: { url: "https://github.com/2939427213a-boop/even-dev-radar" } }]`
+  - `job_config.ccr.session_context`: `allowed_tools: ["Bash","Read","Write","Glob","Grep"]`，`model: "claude-opus-5-5"`，`sources: [{ git_repository: { url: "https://github.com/Cherrie-on-the-top/even-dev-radar" } }]`
   - `mcp_connections`: cloudflare（uuid `61a5f624-9e49-4fe4-8fa8-10a4d5a01fff`，url `https://bindings.mcp.cloudflare.com/mcp`，permitted `d1_database_query`, `d1_databases_list`）；Notion 连接器按会话里已连的 uuid `9ae00835-4db8-496d-8fae-99b8800c5d28` 挂（permitted：`notion-create-pages`, `notion-fetch`, `notion-search`）。
 
 - [ ] **Step 3: 用 `get` 复核** `job_config.ccr.events[0].data.message.content` 非空、`enabled: true`、`next_run_at` 是明天 11:30 UTC 附近（记忆：fired ≠ produced，事件正文为空也会"成功"）。
